@@ -3412,7 +3412,18 @@
 
     function showFirstRunNotice() {
       const hint = document.getElementById('firstRunFolderHint');
-      if (hint) hint.style.display = folderCanUse() ? 'block' : 'none';
+      if (hint) {
+        hint.style.display = 'block';
+        if (folderCanUse()) {
+          hint.innerHTML = '💡 <strong>PC 폴더 모드 — 폴더 저장본까지 확인했습니다.</strong><br>' +
+            'data\workflow_autosave.json 을 읽지 못했다면 파일이 비었거나 손상된 경우입니다. ' +
+            'data\backups 폴더의 시간별 백업이나 data\workflow_autosave.prev.json 을 <strong>[📤 백업 파일 불러오기]</strong>로 열어 보세요.';
+        } else {
+          hint.innerHTML = '💡 <strong>지금은 HTML 파일을 직접 연 단독 모드입니다.</strong><br>' +
+            'ZIP을 푼 폴더의 <strong>[실행.bat]</strong>으로 열면 PC 폴더에 저장된 <strong>data\workflow_autosave.json</strong>' +
+            '(직전 정상본 .prev.json 포함)을 자동으로 불러옵니다. 저장본이 있다면 실행.bat으로 여는 것이 가장 확실합니다.';
+        }
+      }
       document.getElementById('firstRunModal').classList.add('active');
     }
 
