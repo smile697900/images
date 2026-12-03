@@ -309,66 +309,68 @@
       background: linear-gradient(180deg, rgba(239, 68, 68, 0.12) 0%, var(--card-bg) 100%) !important;
     }
 
-    /* ===== v5 (2026-12-02) 🛠️ AS 사항 — 카드 맨 앞(최상단)에 크게 ===== */
+    /* ===== v6 (2026-12-02) 🛠️ AS 사항 — 카드 맨 앞, 한두 줄 슬림 배너 ===== */
     .card-as-box {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      padding: 9px 11px 10px;
-      border: 2px solid #fca5a5;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #dc2626 100%);
-      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18), 0 4px 12px rgba(0, 0, 0, 0.35);
+      gap: 2px;
+      padding: 4px 8px 5px;
+      border: 1.5px solid #f87171;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 60%, #dc2626 100%);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.14), 0 2px 6px rgba(0, 0, 0, 0.3);
     }
     .card-as-head {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
     }
     .card-as-badge {
       display: inline-block;
-      padding: 3px 11px;
+      padding: 1px 7px;
       border-radius: 999px;
       background: #fbbf24;
       color: #111827;
-      font-size: 0.92rem;
+      font-size: 0.7rem;
       font-weight: 900;
-      letter-spacing: 0.4px;
-      line-height: 1.35;
+      letter-spacing: 0.2px;
+      line-height: 1.45;
     }
     .card-as-text {
       color: #ffffff;
-      font-size: 1.1rem;
+      font-size: 0.82rem;
       font-weight: 800;
-      line-height: 1.38;
+      line-height: 1.3;
       white-space: pre-wrap;
       word-break: break-word;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     }
     .card-as-done-tag {
-      padding: 2px 8px;
+      padding: 0 5px;
       border-radius: 999px;
       border: 1px solid #22c55e;
       background: #052e16;
       color: #86efac;
-      font-size: 0.74rem;
+      font-size: 0.64rem;
       font-weight: 800;
+      line-height: 1.5;
     }
     .card-as-box.done {
       background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
       border-color: #6ee7b7;
-      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.14);
     }
     .card-as-box.done .card-as-badge { background: #a7f3d0; }
     .card-as-marker {
-      padding: 4px 8px;
+      padding: 3px 6px;
       border: 1px dashed rgba(251, 191, 36, 0.7);
-      border-radius: 6px;
+      border-radius: 5px;
       background: rgba(251, 191, 36, 0.09);
       color: #fcd34d;
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       font-weight: 800;
+      line-height: 1.35;
     }
     .card-as-marker.done { border-color: rgba(34, 197, 94, 0.7); background: rgba(34, 197, 94, 0.1); color: #86efac; }
     .as-form-group {
@@ -394,9 +396,54 @@
     }
     .as-done-label input { width: 16px; height: 16px; accent-color: #22c55e; cursor: pointer; }
     .as-form-hint { font-size: 0.72rem; color: #fca5a5; }
+
+    /* ===== v6 (2026-12-02) 📏 실측 여부 · 💰 미수금 배지 ===== */
+    .card-status-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .badge-survey, .badge-survey-fee, .badge-overdue, .badge-tax-pending {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+    .badge-survey.done { background: #064e3b; color: #6ee7b7; border: 1px solid #10b981; }
+    .badge-survey.todo { background: #3a2a10; color: #fcd34d; border: 1px solid #92400e; }
+    .badge-survey-fee { background: #0c4a6e; color: #7dd3fc; border: 1px solid #0284c7; }
+    .badge-survey-fee.due { background: #422006; color: #fcd34d; border: 1px dashed #d97706; }
+    .badge-overdue { background: #eab308; color: #1f2937; border: 1px solid #f59e0b; font-weight: 900; }
+    .badge-overdue.severe { background: #f59e0b; color: #111827; box-shadow: 0 0 8px rgba(245, 158, 11, 0.55); }
+    .badge-tax-pending { background: #1e293b; color: #fca5a5; border: 1px dashed #b91c1c; }
+
+    /* ===== v6 (2026-12-02) 💰 미수금·마감 경과 노란 테두리 (긴급 빨강과 구분) ===== */
+    .card.overdue {
+      border: 3px solid #f59e0b !important;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.38) !important;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.10) 0%, var(--card-bg) 100%) !important;
+    }
+    /* 긴급(빨강) + 미수금(노랑)이 겹치면: 테두리는 빨강, 바깥에 골드 링 → 한눈에 둘 다 구분 */
+    .card.urgent.overdue {
+      border: 3px solid #ef4444 !important;
+      box-shadow: 0 0 0 3px #f59e0b, 0 0 14px rgba(239, 68, 68, 0.5) !important;
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.14) 0%, rgba(245, 158, 11, 0.10) 45%, var(--card-bg) 100%) !important;
+    }
+
+    /* 복원 미리보기가 첫 실행 안내에 가려지던 문제 (겹침 순서) */
+    #restorePreviewModal { z-index: 1300; }
+
     @media (max-width: 768px) {
-      .card-as-text { font-size: 1.2rem; }
-      .card-as-badge { font-size: 1rem; }
+      .card-as-text { font-size: 0.9rem; }
+      .card-as-badge { font-size: 0.74rem; }
+      .card-as-marker { font-size: 0.78rem; }
+      .badge-survey, .badge-survey-fee, .badge-overdue, .badge-tax-pending { font-size: 0.74rem; }
     }
     @media (prefers-reduced-motion: reduce) { .card-as-badge { animation: none !important; } }
 
@@ -1687,7 +1734,7 @@
 
 
     /* =========================================================
-       v5 (2026-12-02) AS 사항 카드 맨 앞 강조 · 단독 HTML 실행 보강
+       v6 (2026-12-02) 실측 여부·미수금 노란 테두리 · AS 슬림 · 최근 저장본 자동 복구
        v2 (2026-11-14) 모바일 · 캡처/첨부 · 자동백업 · 견적서 스타일
        ========================================================= */
     header {
@@ -2300,6 +2347,18 @@
           </div>
         </div>
 
+        <!-- 1-1. 📏 실측 여부 (v6) -->
+        <div class="form-row-2" style="background:#1e293b; padding:8px 12px; border-radius:6px; border:1px solid #334155; margin-top:10px;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#38bdf8; font-weight:700;">
+            <input type="checkbox" id="cardSurveyDoneInput" style="width:16px; height:16px; accent-color:#0ea5e9; cursor:pointer;">
+            📏 실측 완료
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#fbbf24; font-weight:700;">
+            <input type="checkbox" id="cardSurveyFeePaidInput" style="width:16px; height:16px; accent-color:#f59e0b; cursor:pointer;">
+            💰 실측비 3만 원 수령
+          </label>
+        </div>
+
         <!-- 2. 간판 종류 -->
         <div class="form-row-2">
           <div class="form-group">
@@ -2803,15 +2862,16 @@
   <div class="modal-overlay" id="firstRunModal">
     <div class="modal" style="max-width:540px;">
       <div class="modal-header">
-        <h2>이전 데이터 없음</h2>
+        <h2>저장된 최근 데이터를 찾지 못했습니다</h2>
         <button class="close-btn" id="btnCloseFirstRun">&times;</button>
       </div>
       <div class="modal-body">
         <div class="firstrun-body">
           <div class="fr-icon">🗂️</div>
-          <h3>이 브라우저에 저장된 보드 데이터를 찾지 못했습니다</h3>
-          <p>빈 보드로 시작합니다. 백업 JSON 파일이 있으면 아래 버튼으로 불러오세요.<br>
-          예전에 다른 브라우저(엣지·웨일 등)에서 쓰셨다면, 그 브라우저에서 여신 뒤 <strong>[📥 지금 백업]</strong>으로 파일을 먼저 받아 두시면 됩니다.</p>
+          <h3>이 브라우저에서 최근 저장본을 끝까지 찾았지만 없었습니다</h3>
+          <p>확인한 곳: 브라우저 저장소 · 내부 저장소(IndexedDB) · 앱 내부 자동 백업 기록 · PC 폴더 자동저장 파일.<br>
+          저장본이 뒤늦게 잡히는 경우가 있어 <strong>[🔄 최근 저장 데이터 다시 찾기]</strong>를 먼저 눌러 보세요.<br>
+          그래도 없으면 백업 JSON 파일을 <strong>[📤 백업 파일 불러오기]</strong>로 불러오고, 없으면 <strong>[빈 보드로 시작]</strong>을 누르면 됩니다.</p>
           <p id="firstRunFolderHint" style="display:none; border:1px solid rgba(245,158,11,0.45); background:rgba(245,158,11,0.12); color:#fcd34d; padding:10px 12px; border-radius:8px; margin-top:10px; font-size:0.82rem; line-height:1.6;">
             💡 <strong>PC 폴더 모드 첫 실행 — 이 한 번만 하시면 됩니다.</strong><br>
             예전에 쓰시던 <strong>4_원스텝_워크플로우_보드.html</strong>을 더블클릭해 여신 뒤 <strong>[📥 지금 백업]</strong>으로
@@ -2819,7 +2879,8 @@
             (브라우저가 다르면 그 안의 기록은 서로 넘어가지 않습니다. 그 다음부터는 실행.bat으로 열면 자동으로 이어집니다.)
           </p>
           <div class="firstrun-actions">
-            <button type="button" class="btn-primary" id="btnFirstRunRestore">📤 백업 파일 불러오기</button>
+            <button type="button" class="btn-primary" id="btnFirstRunRetry">🔄 최근 저장 데이터 다시 찾기</button>
+            <button type="button" class="btn-secondary" id="btnFirstRunRestore">📤 백업 파일 불러오기</button>
             <button type="button" class="btn-secondary" id="btnFirstRunStart">빈 보드로 시작</button>
           </div>
         </div>
@@ -2843,7 +2904,7 @@
 
   <script>
     /* =====================================================================
-       v5 (2026-12-02) — 안전 저장소 / 단독 HTML 실행 보강
+       v6 (2026-12-02) — 실측/미수금 배지 · AS 슬림 · 최근 저장본 자동 복구
        · 브라우저가 localStorage를 막아도(보안 설정·file:// 등) 스크립트가 중간에
          멈춰 화면이 비지 않도록 메모리 저장소로 대신합니다.
        · 그래도 오류가 나면 화면 아래에 원인과 해결 방법을 띄웁니다.
@@ -3185,6 +3246,45 @@
       return out;
     }
 
+    // v6 — '빈 보드'로 넘어가기 전에 남아 있는 가장 최근 저장본을 끝까지 찾습니다.
+    //   브라우저 저장소 → 내부 저장소(IndexedDB) → 앱 내부 자동 백업 기록 → PC 폴더 파일 순으로 모아
+    //   저장 시각이 가장 최근인 것을 돌려줍니다.
+    async function findLatestSavedData(preFetchedFolderRec) {
+      const cands = [];
+      try {
+        collectLsCandidates().forEach(function(c) {
+          const n = ((c.data.cards || []).length) + ((c.data.archive || []).length);
+          if (n > 0) cands.push({ data: c.data, savedAt: c.savedAt || '', source: 'localStorage', label: '브라우저 저장소' });
+        });
+      } catch (e) {}
+      try {
+        const rec = await idbGet('board', 'main');
+        const p = rec && rec.json ? parseBackupText(rec.json) : null;
+        if (p && (((p.cards || []).length) + ((p.archive || []).length)) > 0) {
+          cands.push({ data: p, savedAt: rec.savedAt || p.savedAt || '', source: 'indexeddb', label: '내부 저장소(IndexedDB)' });
+        }
+      } catch (e) {}
+      try {
+        const keys = await idbKeys('snapshots');
+        for (let i = 0; i < keys.length; i++) {
+          const v = await idbGet('snapshots', keys[i]);
+          if (!v || !v.json) continue;
+          const p = parseBackupText(v.json);
+          if (!p) continue;
+          if ((((p.cards || []).length) + ((p.archive || []).length)) === 0) continue;
+          cands.push({ data: p, savedAt: v.savedAt || p.savedAt || '', source: 'snapshot', label: '앱 내부 자동 백업' });
+        }
+      } catch (e) {}
+      try {
+        const rec = preFetchedFolderRec || await folderLoadFromServer();
+        if (rec && rec.exists && rec.data && ((((rec.data.cards || []).length) + ((rec.data.archive || []).length)) > 0)) {
+          cands.push({ data: rec.data, savedAt: rec.data.savedAt || rec.serverSavedAt || '', source: 'folder', label: 'PC 폴더 자동저장 파일' });
+        }
+      } catch (e) {}
+      cands.sort(function(a, b) { return String(b.savedAt || '').localeCompare(String(a.savedAt || '')); });
+      return cands.length ? cands[0] : null;
+    }
+
     async function pickInitialData() {
       const lsCands = collectLsCandidates();
       const bestLs = lsCands.length ? lsCands[0] : null;
@@ -3239,6 +3339,23 @@
         } catch (e) { /* 폴더 파일이 깨졌어도 브라우저 저장소로 계속 진행 */ }
       }
 
+      // v6 — '빈 보드'로 시작하기 전에 자동 백업 기록·내부 저장소까지 한 번 더 뒤져
+      //      가장 최근 저장본이 있으면 그대로 불러옵니다(아무것도 없을 때만 빈 보드 안내).
+      if (!picked.data) {
+        let recovered = null;
+        try { recovered = await findLatestSavedData(folderRec); } catch (e) { recovered = null; }
+        if (recovered) {
+          picked = { data: recovered.data, source: recovered.source, key: recovered.label };
+          try {
+            const js = JSON.stringify(picked.data);
+            SafeLS.set(CURRENT_STORAGE_KEY, js);
+            SafeLS.set(LS_TIME_KEY, picked.data.savedAt || new Date().toISOString());
+            idbPut('board', { json: js, savedAt: picked.data.savedAt || new Date().toISOString() }, 'main').catch(function() {});
+          } catch (e) { /* 저장 공간이 막혀도 화면에는 그대로 올립니다 */ }
+          window.__recoveredLatest = { savedAt: recovered.savedAt, label: recovered.label };
+        }
+      }
+
       if (!picked.data) {
         boardData = JSON.parse(JSON.stringify(DEFAULT_DATA_EMPTY));
         dataSourceInfo = { source: 'none', key: null };
@@ -3263,7 +3380,7 @@
           SafeLS.set(CURRENT_STORAGE_KEY, js);
           SafeLS.set(LS_TIME_KEY, boardData.savedAt || new Date().toISOString());
           idbPut('board', { json: js, savedAt: boardData.savedAt || new Date().toISOString() }, 'main').catch(function() {});
-        } else if (picked.source === 'localStorage' && picked.key && picked.key !== CURRENT_STORAGE_KEY) {
+        } else if (picked.source === 'snapshot' || picked.source === 'localStorage' && picked.key && picked.key !== CURRENT_STORAGE_KEY) {
           SafeLS.set(CURRENT_STORAGE_KEY, JSON.stringify(boardData));
           SafeLS.set(LS_TIME_KEY, boardData.savedAt || new Date().toISOString());
         } else if (picked.source === 'indexeddb') {
@@ -3282,8 +3399,15 @@
       }
 
       const label = picked.source === 'indexeddb' ? '내부 저장소(IndexedDB)' :
-                    picked.source === 'folder' ? 'PC 폴더 자동저장 파일' : '브라우저 저장소';
-      showToast('이전 데이터 ' + boardData.cards.length + '건 + 완료 ' + boardData.archive.length + '건을 ' + label + '에서 그대로 불러왔습니다.');
+                    picked.source === 'folder' ? 'PC 폴더 자동저장 파일' :
+                    picked.source === 'snapshot' ? '앱 내부 자동 백업' : '브라우저 저장소';
+      if (window.__recoveredLatest) {
+        showToast('최근 저장본(' + fmtDT(window.__recoveredLatest.savedAt) + ' · ' + label + ')에서 진행 ' +
+                  boardData.cards.length + '건 + 완료 ' + boardData.archive.length + '건을 자동으로 불러왔습니다.');
+        window.__recoveredLatest = null;
+      } else {
+        showToast('이전 데이터 ' + boardData.cards.length + '건 + 완료 ' + boardData.archive.length + '건을 ' + label + '에서 그대로 불러왔습니다.');
+      }
     }
 
     function showFirstRunNotice() {
@@ -3448,6 +3572,9 @@
       const fb = file.lastModified ? new Date(file.lastModified).toISOString() : null;
       __pendingRestore = { data: parsed, info: describeData(parsed, fb), fileName: file.name || '백업파일' };
       renderRestorePreview();
+      // v6: 첫 실행 안내가 떠 있으면 먼저 닫습니다(뒤에 가려 '두 번 클릭' 해야 하던 문제)
+      const fr = document.getElementById('firstRunModal');
+      if (fr) fr.classList.remove('active');
       document.getElementById('restorePreviewModal').classList.add('active');
       const bp = document.getElementById('backupModal');
       if (bp) bp.classList.remove('active');
@@ -5596,7 +5723,8 @@
                  (card.storeName && card.storeName.toLowerCase().includes(term)) ||
                  (card.address && card.address.toLowerCase().includes(term)) ||
                  (card.notes && card.notes.toLowerCase().includes(term)) ||
-                 (card.asNote && String(card.asNote).toLowerCase().includes(term));
+                 (card.asNote && String(card.asNote).toLowerCase().includes(term)) ||
+                 getCardSearchExtra(card, column, colIndex).toLowerCase().indexOf(term) >= 0;
         });
 
         // Column Header
@@ -5711,6 +5839,9 @@
       cardEl.className = 'card';
       if (card.checked) cardEl.classList.add('checked');
       if (card.urgent) cardEl.classList.add('urgent');
+      const surveyState = getSurveyState(card);
+      const collectState = getCollectionState(card, column.title, colIndex);
+      if (collectState.yellow) cardEl.classList.add('overdue');
       cardEl.setAttribute('draggable', 'true');
       cardEl.dataset.cardId = card.id;
 
@@ -5736,6 +5867,25 @@
           ? '<div class="card-as-marker done">✅ A/S 처리 완료</div>'
           : '<div class="card-as-marker" title="이 카드는 A/S 섹션에 있습니다. ✏️에서 [AS 사항]을 적으면 카드 맨 앞에 크게 표시됩니다.">🛠️ A/S 접수 단계</div>';
       }
+
+      // 0-1. 📏 실측 여부 · 💰 미수금 배지 — AS 사항 바로 아래 (v6)
+      let surveyBadgeHtml = surveyState.done
+        ? '<span class="badge-survey done" title="현장 실측 완료">📏 실측완료</span>' +
+          (surveyState.feePaid
+            ? '<span class="badge-survey-fee" title="실측비 3만 원 수령 완료">실측비 3만✓</span>'
+            : '<span class="badge-survey-fee due" title="실측은 했지만 실측비 3만 원은 아직 수령 전입니다">실측비 3만 미수령</span>')
+        : '<span class="badge-survey todo" title="현장 실측 전 — ✏️에서 [📏 실측 완료]를 체크할 수 있습니다">📏 미실측</span>';
+      let collectBadgeHtml = '';
+      if (collectState.yellow) {
+        const tip = '정산 미완료 · 미수금 ' + formatNumber(collectState.gross) + '원' +
+                    (collectState.overdueDays > 0 ? ' · 기준일로부터 ' + collectState.overdueDays + '일 경과' : '');
+        collectBadgeHtml = '<span class="badge-overdue' + (collectState.overdueDays >= 7 ? ' severe' : '') + '" title="' + escapeHtml(tip) + '">' +
+            (collectState.overdueDays > 0 ? '+' + collectState.overdueDays + '일 미수금' : '💰 미수금') + '</span>';
+        if (collectState.taxPending) {
+          collectBadgeHtml += '<span class="badge-tax-pending" title="세금계산서 미발행 — 정산 전 확인">🧾 계산서 미발행</span>';
+        }
+      }
+      const statusHtml = '<div class="card-status-badges">' + surveyBadgeHtml + collectBadgeHtml + '</div>';
 
       // 1. Top Bar: Checkbox + Urgent + Edit + Date
       const topBarHtml = 
@@ -5828,7 +5978,7 @@
           '<button class="btn-quote" title="이 건 견적서 만들기 · 카톡으로 보내기">🧾 견적서</button>' +
         '</div>';
 
-      cardEl.innerHTML = asHtml + topBarHtml + installDateHtml + titleHtml + badgesHtml + imageThumbHtml + settlementHtml + actionsHtml;
+      cardEl.innerHTML = asHtml + statusHtml + topBarHtml + installDateHtml + titleHtml + badgesHtml + imageThumbHtml + settlementHtml + actionsHtml;
 
       // Event Listeners on Card
       const chk = cardEl.querySelector('.card-checkbox');
@@ -6093,6 +6243,8 @@
         document.getElementById('cardDateInput').value = card.date || getTodayYmd();
         document.getElementById('cardInstallDateInput').value = card.installDate || '';
         document.getElementById('cardUrgentInput').checked = !!card.urgent;
+        document.getElementById('cardSurveyDoneInput').checked = !!card.surveyDone;
+        document.getElementById('cardSurveyFeePaidInput').checked = !!card.surveyFeePaid;
         document.getElementById('cardClientName').value = card.clientName || '';
         document.getElementById('cardStoreName').value = card.storeName || '';
         document.getElementById('cardPhone').value = card.phone || '';
@@ -6136,6 +6288,8 @@
         document.getElementById('cardDateInput').value = getTodayYmd();
         document.getElementById('cardInstallDateInput').value = '';
         document.getElementById('cardUrgentInput').checked = false;
+        document.getElementById('cardSurveyDoneInput').checked = false;
+        document.getElementById('cardSurveyFeePaidInput').checked = false;
         document.getElementById('cardClientName').value = '';
         document.getElementById('cardStoreName').value = '';
         document.getElementById('cardPhone').value = '';
@@ -6242,6 +6396,9 @@
       const dateVal = document.getElementById('cardDateInput').value || getTodayYmd();
       const installDateVal = document.getElementById('cardInstallDateInput').value || '';
       const urgentVal = document.getElementById('cardUrgentInput').checked;
+      const surveyFeePaidVal = document.getElementById('cardSurveyFeePaidInput').checked;
+      // 실측비를 받았으면 실측은 당연히 완료된 것
+      const surveyDoneVal = document.getElementById('cardSurveyDoneInput').checked || surveyFeePaidVal;
       const client = document.getElementById('cardClientName').value.trim();
       const store = document.getElementById('cardStoreName').value.trim();
       const phone = document.getElementById('cardPhone').value.trim();
@@ -6276,6 +6433,8 @@
           card.date = dateVal;
           card.installDate = installDateVal;
           card.urgent = urgentVal;
+          card.surveyDone = surveyDoneVal;
+          card.surveyFeePaid = surveyFeePaidVal;
           card.clientName = client;
           card.storeName = store;
           card.phone = phone;
@@ -6302,6 +6461,8 @@
           columnId: colId,
           checked: false,
           urgent: urgentVal,
+          surveyDone: surveyDoneVal,
+          surveyFeePaid: surveyFeePaidVal,
           date: dateVal,
           installDate: installDateVal,
           signType: signType,
@@ -6686,6 +6847,71 @@
         taxNotNeeded: taxNotNeeded,
         vatIncluded: vatInc
       };
+    }
+
+    /* ============ v6 (2026-12-02) 📏 실측 여부 · 💰 미수금 경과 판정 ============ */
+    const SURVEY_FEE_WON = 30000;
+    const COLLECT_GRACE_DAYS = 7; // 시공일이 없을 때 카드 일자 기준 유예일
+
+    function ymdToLocalDate(ymd) {
+      const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    // 오늘 기준으로 그 날짜가 며칠 지났는지 (오늘 = 0)
+    function daysFromYmd(ymd) {
+      const d = ymdToLocalDate(ymd);
+      if (!d) return null;
+      const t = ymdToLocalDate(getTodayYmd());
+      if (!t) return null;
+      return Math.floor((t.getTime() - d.getTime()) / 86400000);
+    }
+
+    function getSurveyState(card) {
+      return { done: !!card.surveyDone, feePaid: !!card.surveyFeePaid };
+    }
+
+    // 정산 미완료 + 금액이 있는 카드 = 미수금.
+    // 접수/문의(첫 단계)는 아직 청구 전이므로 노란 테두리를 쓰지 않습니다.
+    // 경과일: 확정시공일 기준(없으면 카드 일자 + 유예 7일), 정산/완료/마감 단계는 즉시 미수금.
+    function getCollectionState(card, colTitle, colIndex) {
+      const fin = calculateCardFinancials(card);
+      const gross = fin.gross || 0;
+      const settled = !!card.settled;
+      const title = String(colTitle || '');
+      const preContract = (colIndex === 0) || /접수|문의|계약전/.test(title);
+      const lateStage = /정산|계산서|완료|마감|시공/.test(title);
+      let overdueDays = 0;
+      const baseYmd = card.installDate || card.date || '';
+      const since = baseYmd ? daysFromYmd(baseYmd) : null;
+      if (since !== null && since > 0) {
+        overdueDays = card.installDate ? since : Math.max(0, since - COLLECT_GRACE_DAYS);
+      }
+      const isUnpaid = gross > 0 && !settled;
+      const yellow = isUnpaid && !preContract && (overdueDays > 0 || lateStage);
+      return {
+        yellow: yellow,
+        overdueDays: overdueDays,
+        isUnpaid: isUnpaid,
+        gross: gross,
+        taxPending: yellow && !card.taxNotNeeded && !card.taxInvoiceIssued && /정산|계산서|완료|마감/.test(title),
+        badgeText: overdueDays > 0 ? ('+' + overdueDays + '일 미수금') : '💰 미수금'
+      };
+    }
+
+    // 검색어 호환: '실측', '미실측', '미수금', '긴급', '계산서미발행' 등으로도 카드가 잡히게
+    function getCardSearchExtra(card, column, colIndex) {
+      const s = getSurveyState(card);
+      const c = getCollectionState(card, column && column.title, colIndex);
+      const parts = [];
+      parts.push(s.done ? '실측완료 실측 완료' : '미실측 실측전 실측 전');
+      parts.push(s.feePaid ? '실측비수령 실측비 3만원 수령' : '실측비미수령');
+      if (card.urgent) parts.push('긴급');
+      if (c.yellow) parts.push('미수금 정산대기 ' + c.badgeText + (c.overdueDays > 0 ? ' 마감경과' : ''));
+      if (c.taxPending) parts.push('계산서미발행 계산서 미발행');
+      return parts.join(' ');
     }
 
     function openRevenueModal() {
@@ -7214,8 +7440,10 @@ function openResetModal() {
       });
       document.getElementById('btnFolderAuto').addEventListener('click', enableFolderAutoBackup);
       document.getElementById('fileRestore').addEventListener('change', function(e) {
-        handleRestoreFile(e.target.files[0]);
+        const picked = e.target.files && e.target.files[0];
+        // v6: 비동기 읽기 전에 input을 먼저 비워 같은 파일을 다시 골라도 바로 동작
         e.target.value = '';
+        if (picked) handleRestoreFile(picked);
       });
       document.getElementById('backupModal').addEventListener('click', function(e) {
         if (e.target.id === 'backupModal') closeBackupModal();
@@ -7346,6 +7574,29 @@ function openResetModal() {
       document.getElementById('btnFirstRunRestore').addEventListener('click', function() {
         document.getElementById('fileRestore').click();
       });
+      const btnFirstRunRetry = document.getElementById('btnFirstRunRetry');
+      if (btnFirstRunRetry) {
+        btnFirstRunRetry.addEventListener('click', async function() {
+          btnFirstRunRetry.disabled = true;
+          btnFirstRunRetry.textContent = '⏳ 최근 저장본 찾는 중…';
+          let found = null;
+          try { found = await findLatestSavedData(); } catch (e) { found = null; }
+          btnFirstRunRetry.disabled = false;
+          btnFirstRunRetry.textContent = '🔄 최근 저장 데이터 다시 찾기';
+          if (!found) { showToast('저장된 최근 데이터를 찾지 못했습니다.'); return; }
+          boardData = found.data;
+          if (!Array.isArray(boardData.columns) || boardData.columns.length === 0) {
+            boardData.columns = JSON.parse(JSON.stringify(DEFAULT_DATA_EMPTY.columns));
+          }
+          if (!Array.isArray(boardData.cards)) boardData.cards = [];
+          if (!Array.isArray(boardData.archive)) boardData.archive = [];
+          dataSourceInfo = { source: found.source, key: found.label };
+          saveData();
+          renderBoard(document.getElementById('searchInput').value);
+          document.getElementById('firstRunModal').classList.remove('active');
+          showToast('✅ 최근 저장본(' + fmtDT(found.savedAt) + ')에서 진행 ' + boardData.cards.length + '건을 불러왔습니다.');
+        });
+      }
 
       // ---------- 라이트박스 ----------
       document.getElementById('btnCloseLightbox').addEventListener('click', closeLightbox);
@@ -7408,7 +7659,7 @@ function openResetModal() {
 </script>
 
 <!-- ===== 클라우드 동기화 (PC ↔ 폰) : GitHub 비공개 저장소 / 비밀 Gist ===== -->
-<script src="sync.js?v=v5-20261202"></script>
-<script src="app-sync.js?v=v5-20261202"></script>
+<script src="sync.js?v=v6-20261202"></script>
+<script src="app-sync.js?v=v6-20261202"></script>
 </body>
 </html>
