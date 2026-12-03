@@ -309,6 +309,152 @@
       background: linear-gradient(180deg, rgba(239, 68, 68, 0.12) 0%, var(--card-bg) 100%) !important;
     }
 
+    /* ===== v5 (2026-12-02) 🛠️ AS 사항 — 카드 맨 앞(최상단)에 크게 ===== */
+    .card-as-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 9px 11px 10px;
+      border: 2px solid #fca5a5;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #dc2626 100%);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18), 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .card-as-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .card-as-badge {
+      display: inline-block;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: #fbbf24;
+      color: #111827;
+      font-size: 0.92rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      line-height: 1.35;
+    }
+    .card-as-text {
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      line-height: 1.38;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    .card-as-done-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #22c55e;
+      background: #052e16;
+      color: #86efac;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+    .card-as-box.done {
+      background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+      border-color: #6ee7b7;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+    }
+    .card-as-box.done .card-as-badge { background: #a7f3d0; }
+    .card-as-marker {
+      padding: 4px 8px;
+      border: 1px dashed rgba(251, 191, 36, 0.7);
+      border-radius: 6px;
+      background: rgba(251, 191, 36, 0.09);
+      color: #fcd34d;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+    .card-as-marker.done { border-color: rgba(34, 197, 94, 0.7); background: rgba(34, 197, 94, 0.1); color: #86efac; }
+    .as-form-group {
+      border: 2px solid #b91c1c !important;
+      background: rgba(127, 29, 29, 0.22) !important;
+      border-radius: 8px;
+      padding: 10px 12px !important;
+    }
+    .as-form-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .as-done-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #86efac;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .as-done-label input { width: 16px; height: 16px; accent-color: #22c55e; cursor: pointer; }
+    .as-form-hint { font-size: 0.72rem; color: #fca5a5; }
+    @media (max-width: 768px) {
+      .card-as-text { font-size: 1.2rem; }
+      .card-as-badge { font-size: 1rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .card-as-badge { animation: none !important; } }
+
+    /* ===== v5 단독 실행/저장소 차단 안내 배너 ===== */
+    #bootErrorBanner, #storageWarnBanner {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      flex-shrink: 0;
+    }
+    #bootErrorBanner {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 99999;
+      display: none;
+      background: #450a0a;
+      border: 2px solid #ef4444;
+      border-radius: 10px;
+      color: #fecaca;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    #bootErrorBanner strong { color: #fca5a5; font-size: 0.95rem; }
+    #bootErrorBanner .boot-err-msg {
+      display: block;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      color: #fecdd3;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 6px;
+      padding: 5px 8px;
+      word-break: break-all;
+    }
+    #bootErrorBanner button {
+      align-self: flex-start;
+      margin-top: 2px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 1px solid #ef4444;
+      background: #7f1d1d;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #storageWarnBanner {
+      align-items: center;
+      flex-direction: row;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.14);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+      font-weight: 700;
+    }
+
     .card.dragging {
       opacity: 0.4;
       cursor: grabbing;
@@ -1541,6 +1687,7 @@
 
 
     /* =========================================================
+       v5 (2026-12-02) AS 사항 카드 맨 앞 강조 · 단독 HTML 실행 보강
        v2 (2026-11-14) 모바일 · 캡처/첨부 · 자동백업 · 견적서 스타일
        ========================================================= */
     header {
@@ -2057,6 +2204,18 @@
   </style>
 </head>
 <body>
+  <noscript>
+    <div style="background:#450a0a;color:#fecaca;padding:14px;font-size:15px;line-height:1.5;">
+      ⚠️ 이 보드는 자바스크립트로 동작합니다. 브라우저에서 자바스크립트가 꺼져 있어 화면이 비어 보입니다.
+      브라우저 설정에서 자바스크립트를 켜거나, ZIP 안의 <b>실행.bat</b>으로 열어 주세요.
+    </div>
+  </noscript>
+
+  <!-- v5: 오류·저장소 차단 안내 -->
+  <div id="bootErrorBanner"></div>
+  <div id="storageWarnBanner">
+    ⚠️ 이 브라우저가 저장소를 막고 있어 새로고침하면 입력한 내용이 사라집니다. ZIP 안의 <b>실행.bat</b> 또는 웹 주소로 열면 그대로 저장됩니다.
+  </div>
 
   <!-- Top Navigation Header -->
   <header>
@@ -2082,6 +2241,7 @@
       <button id="btnOpenArchive" style="border-color:#10b981; color:#34d399; font-weight:700;" title="완료 공사 보관함 열기">📁 완료 (<span id="archiveCountBadge">0</span>)</button>
       <button id="btnOpenBackup" title="백업·복원 및 자동 백업 기록">💾 백업/복원</button>
       <button id="btnBackup" title="고객정보·견적·첨부사진까지 통째로 JSON 파일로 저장">📥 지금 백업</button>
+      <button id="btnCloudSync" onclick="OnestepSyncUI.open()" title="PC·폰 자동 동기화 설정 (GitHub)" style="border-color:#38bdf8; color:#7dd3fc; font-weight:700;">☁️ 동기화</button>
       <button id="btnOpenReset" class="btn-reset-tool" title="저장용량 비우기 및 데이터 초기화">🧹 정리/초기화</button>
       <div class="thumb-size-toggle" title="카드 썸네일 크기 조절">
         <span style="font-size:0.72rem; color:#94a3b8; margin-right:2px; font-weight:600;">사진:</span>
@@ -2090,7 +2250,6 @@
         <button class="btn-thumb-opt" data-size="small" onclick="setThumbSize('small')">작게</button>
         <button class="btn-thumb-opt" data-size="none" onclick="setThumbSize('none')">숨김</button>
       </div>
-      <button id="btnCloudSync" onclick="OnestepSyncUI.open()" title="PC·폰 자동 동기화 설정 (GitHub)" style="border-color:#38bdf8; color:#7dd3fc; font-weight:700;">☁️ 동기화</button>
       <span class="storage-indicator" id="storageIndicator" title="브라우저 저장소 실시간 사용 현황">💾 0KB</span>
       <input type="file" id="fileRestore" accept=".json,.txt,application/json" style="display:none;">
       </div>
@@ -2272,6 +2431,17 @@
         <div class="form-group">
           <label>통합 비고 (고객 메모, 실측 일정, 시공 요청사항)</label>
           <textarea id="cardNotesInput" rows="3" placeholder="예: 11/13 오전 10시 현장 실측 방문&#10;기존 플렉스 철거 후 갈바 채널 교체 건&#10;크레인 1톤 진입 가능 여부 확인 요망"></textarea>
+        </div>
+
+        <!-- 6-1. 🛠️ AS 사항 (카드 맨 앞에 크게 표시) -->
+        <div class="form-group as-form-group">
+          <label style="color:#fca5a5; font-weight:800;">🛠️ AS 사항 (카드 맨 앞에 크게 표시)</label>
+          <textarea id="cardAsInput" rows="2" placeholder="예: 하단 LED 모듈 2개 깜빡임 → 12/5 재방문 교체 (보증기간 내 무상)"></textarea>
+          <div class="as-form-row">
+            <label class="as-done-label"><input type="checkbox" id="cardAsDoneInput"> ✅ AS 처리 완료</label>
+            <button type="button" class="btn-secondary" onclick="copyNotesToAs()">비고 내용 가져오기</button>
+            <span class="as-form-hint">여기에 적으면 보드 카드 맨 앞에 빨간 박스로 크게 나옵니다.</span>
+          </div>
         </div>
 
         <!-- 7. 사진 · 캡처 첨부 -->
@@ -2672,6 +2842,71 @@
   <div class="toast" id="toast">알림 메시지</div>
 
   <script>
+    /* =====================================================================
+       v5 (2026-12-02) — 안전 저장소 / 단독 HTML 실행 보강
+       · 브라우저가 localStorage를 막아도(보안 설정·file:// 등) 스크립트가 중간에
+         멈춰 화면이 비지 않도록 메모리 저장소로 대신합니다.
+       · 그래도 오류가 나면 화면 아래에 원인과 해결 방법을 띄웁니다.
+       ===================================================================== */
+    const __wfMemStore = Object.create(null);
+    const SafeLS = (function() {
+      let ok = false;
+      try {
+        const probe = '__wf_probe__';
+        window.localStorage.setItem(probe, '1');
+        window.localStorage.removeItem(probe);
+        ok = true;
+      } catch (e) { ok = false; }
+      return {
+        available: ok,
+        get: function(k) {
+          try { return window.localStorage.getItem(k); }
+          catch (e) { return Object.prototype.hasOwnProperty.call(__wfMemStore, k) ? __wfMemStore[k] : null; }
+        },
+        set: function(k, v) {
+          try { window.localStorage.setItem(k, v); return true; }
+          catch (e) { __wfMemStore[k] = String(v); return false; }
+        },
+        remove: function(k) {
+          try { window.localStorage.removeItem(k); }
+          catch (e) { delete __wfMemStore[k]; }
+        },
+        keys: function() {
+          try {
+            const out = [];
+            for (let i = 0; i < window.localStorage.length; i++) out.push(window.localStorage.key(i));
+            return out;
+          } catch (e) { return Object.keys(__wfMemStore); }
+        }
+      };
+    })();
+
+    function showBootError(err) {
+      const el = document.getElementById('bootErrorBanner');
+      if (!el) return;
+      let msg = '';
+      try {
+        msg = (err && (err.message || (err.reason && err.reason.message) || err)) || '알 수 없는 오류';
+      } catch (e) { msg = '알 수 없는 오류'; }
+      msg = String(msg).replace(/[<>&]/g, function(c) {
+        return c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&amp;';
+      });
+      el.innerHTML = '<strong>⚠️ 보드 화면을 여는 중 문제가 생겼습니다.</strong>' +
+        '<span class="boot-err-msg">' + msg + '</span>' +
+        '<span>브라우저를 새로 고치거나 ZIP 안의 <b>실행.bat</b>으로 열어 보세요. 그래도 안 되면 [💾 백업/복원]에서 백업 JSON을 불러오면 됩니다.</span>' +
+        '<button type="button" onclick="this.parentNode.style.display=\'none\'">닫기</button>';
+      el.style.display = 'flex';
+    }
+
+    window.addEventListener('error', function(e) {
+      const drawn = document.querySelectorAll('#boardContainer .column').length > 0;
+      if (!drawn) showBootError(e && (e.error || e.message));
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      const drawn = document.querySelectorAll('#boardContainer .column').length > 0;
+      if (!drawn) showBootError(e && (e.reason || '알 수 없는 오류'));
+    });
+
     // Storage Key & Version Migration List
     const CURRENT_STORAGE_KEY = 'one_touch_workflow_board_data_v6';
     const PREV_STORAGE_KEYS = [
@@ -2919,7 +3154,7 @@
         if (!key || seen[key]) return;
         seen[key] = 1;
         let raw = null;
-        try { raw = localStorage.getItem(key); } catch (e) { return; }
+        raw = SafeLS.get(key);
         if (!raw) return;
         try {
           const p = JSON.parse(raw);
@@ -2930,20 +3165,15 @@
         } catch (e) { /* JSON 아님 → 무시 */ }
       }
       KNOWN_STORAGE_KEYS.forEach(consider);
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && /board|workflow|onestep|간판/i.test(k)) consider(k);
-        }
-      } catch (e) {}
+      const allKeys = SafeLS.keys();
+      allKeys.forEach(function(k) {
+        if (k && /board|workflow|onestep|간판/i.test(k)) consider(k);
+      });
       if (out.length === 0) {
         // 마지막 수단: 전체 키 훑기 (다른 도구 데이터는 모양 검사에서 걸러짐)
-        try {
-          for (let i = 0; i < localStorage.length; i++) consider(localStorage.key(i));
-        } catch (e) {}
+        allKeys.forEach(consider);
       }
-      let marker = null;
-      try { marker = localStorage.getItem(LS_TIME_KEY); } catch (e) {}
+      const marker = SafeLS.get(LS_TIME_KEY);
       out.forEach(function(c) {
         if (!c.savedAt && marker && c.key === CURRENT_STORAGE_KEY) c.savedAt = marker;
       });
@@ -3030,15 +3260,15 @@
       try {
         if (picked.source === 'folder') {
           const js = JSON.stringify(boardData);
-          localStorage.setItem(CURRENT_STORAGE_KEY, js);
-          localStorage.setItem(LS_TIME_KEY, boardData.savedAt || new Date().toISOString());
+          SafeLS.set(CURRENT_STORAGE_KEY, js);
+          SafeLS.set(LS_TIME_KEY, boardData.savedAt || new Date().toISOString());
           idbPut('board', { json: js, savedAt: boardData.savedAt || new Date().toISOString() }, 'main').catch(function() {});
         } else if (picked.source === 'localStorage' && picked.key && picked.key !== CURRENT_STORAGE_KEY) {
-          localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(boardData));
-          localStorage.setItem(LS_TIME_KEY, boardData.savedAt || new Date().toISOString());
+          SafeLS.set(CURRENT_STORAGE_KEY, JSON.stringify(boardData));
+          SafeLS.set(LS_TIME_KEY, boardData.savedAt || new Date().toISOString());
         } else if (picked.source === 'indexeddb') {
-          localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(boardData));
-          localStorage.setItem(LS_TIME_KEY, boardData.savedAt || new Date().toISOString());
+          SafeLS.set(CURRENT_STORAGE_KEY, JSON.stringify(boardData));
+          SafeLS.set(LS_TIME_KEY, boardData.savedAt || new Date().toISOString());
         }
       } catch (e) { /* 용량 초과여도 IDB 원본이 있으므로 진행 */ }
 
@@ -3067,7 +3297,7 @@
       const el = document.getElementById('saveStatusLine');
       if (!el) return;
       let lastAuto = '';
-      try { lastAuto = localStorage.getItem(LAST_AUTO_BACKUP_KEY) || ''; } catch (e) {}
+      lastAuto = SafeLS.get(LAST_AUTO_BACKUP_KEY) || '';
       let savedTxt;
       if (boardData && boardData.savedAt) savedTxt = fmtDT(boardData.savedAt);
       else if (boardData && (((boardData.cards || []).length) || ((boardData.archive || []).length))) savedTxt = '이전 데이터 ' + (boardData.cards || []).length + '건';
@@ -3109,10 +3339,10 @@
       if (folderCanUse()) return false;
       try {
         const now = Date.now();
-        const last = parseInt(localStorage.getItem(AUTO_DL_TS_KEY) || '0', 10) || 0;
+        const last = parseInt(SafeLS.get(AUTO_DL_TS_KEY) || '0', 10) || 0;
         if (now - last < 120000) return false;
-        localStorage.setItem(AUTO_DL_TS_KEY, String(now));
-        localStorage.setItem(LAST_AUTO_BACKUP_KEY, new Date(now).toISOString());
+        SafeLS.set(AUTO_DL_TS_KEY, String(now));
+        SafeLS.set(LAST_AUTO_BACKUP_KEY, new Date(now).toISOString());
         downloadJsonText(jsonStr, backupFileName('보드자동백업_'));
         return true;
       } catch (e) {
@@ -3124,9 +3354,9 @@
     function writeAutoSnapshot(jsonStr) {
       try {
         const now = Date.now();
-        const last = parseInt(localStorage.getItem(SNAP_TS_KEY) || '0', 10) || 0;
+        const last = parseInt(SafeLS.get(SNAP_TS_KEY) || '0', 10) || 0;
         if (now - last < 90000) return;
-        localStorage.setItem(SNAP_TS_KEY, String(now));
+        SafeLS.set(SNAP_TS_KEY, String(now));
       } catch (e) {}
       const key = 'snap_' + nowStamp();
       idbPut('snapshots', {
@@ -3349,7 +3579,7 @@
       let lsBytes = 0;
       try { lsBytes = (localStorage.getItem(CURRENT_STORAGE_KEY) || '').length; } catch (e) {}
       let lastAuto = '';
-      try { lastAuto = localStorage.getItem(LAST_AUTO_BACKUP_KEY) || ''; } catch (e) {}
+      lastAuto = SafeLS.get(LAST_AUTO_BACKUP_KEY) || '';
       const srcLabel = dataSourceInfo.source === 'indexeddb' ? '내부 저장소(IndexedDB)에서 이어받음' :
                        dataSourceInfo.source === 'localStorage' ? '브라우저 저장소(localStorage)에서 이어받음' :
                        ((boardData.cards || []).length || (boardData.archive || []).length ? '이 화면에서 새로 만든 데이터' : '없음(빈 보드)');
@@ -4781,7 +5011,7 @@
        ===================================================================== */
     const MOBILE_BP = 768;
     let mobileActiveColId = null;
-    try { mobileActiveColId = localStorage.getItem('workflow_mobile_col') || null; } catch (e) { mobileActiveColId = null; }
+    mobileActiveColId = SafeLS.get('workflow_mobile_col') || null;
     let __mobileRefreshTimer = null;
     let serverInfo = null;
 
@@ -4882,7 +5112,7 @@
 
     function setMobileColumn(colId, silent) {
       mobileActiveColId = colId;
-      try { localStorage.setItem('workflow_mobile_col', colId); } catch (e) {}
+      SafeLS.set('workflow_mobile_col', colId);
       applyMobileColumnView();
       const active = document.querySelector('#mobileStepTabsInner .mst-tab.active');
       if (active && active.scrollIntoView) {
@@ -4903,7 +5133,7 @@
       const id = 'col-' + Date.now();
       boardData.columns.push({ id: id, title: val.trim() });
       mobileActiveColId = id;
-      try { localStorage.setItem('workflow_mobile_col', id); } catch (e) {}
+      SafeLS.set('workflow_mobile_col', id);
       saveData();
       renderBoard(document.getElementById('searchInput').value);
       showToast("'" + val.trim() + "' 섹션을 추가했습니다.");
@@ -5070,8 +5300,8 @@
       try {
         const js = JSON.stringify(boardData);
         const at = boardData.savedAt || new Date().toISOString();
-        localStorage.setItem(CURRENT_STORAGE_KEY, js);
-        localStorage.setItem(LS_TIME_KEY, at);
+        SafeLS.set(CURRENT_STORAGE_KEY, js);
+        SafeLS.set(LS_TIME_KEY, at);
         idbPut('board', { json: js, savedAt: at }, 'main').catch(function() {});
       } catch (e) { /* 저장소가 가득 차도 화면은 갱신합니다 */ }
       renderBoard(document.getElementById('searchInput').value);
@@ -5086,7 +5316,7 @@
     let lightboxImages = [];
     let currentLightboxIndex = 0;
     let draggedColIndex = null;
-    let currentThumbSize = localStorage.getItem('workflow_thumb_size') || 'medium';
+    let currentThumbSize = SafeLS.get('workflow_thumb_size') || 'medium';
 
     // 1. Data Loading (v2: 과거 모든 저장 키를 자동 탐색 → 데이터 승계)
     function loadData() {
@@ -5106,14 +5336,9 @@
         const jsonStr = JSON.stringify(boardData);
 
         // ① 브라우저 저장소(기존 키 그대로 → 다음 파일을 열어도 이어짐)
-        let lsOk = true;
-        try {
-          localStorage.setItem(CURRENT_STORAGE_KEY, jsonStr);
-          localStorage.setItem(LS_TIME_KEY, boardData.savedAt);
-        } catch (e) {
-          lsOk = false;
-          console.error('localStorage 저장 실패(용량 초과):', e);
-        }
+        let lsOk = SafeLS.available;
+        lsOk = SafeLS.set(CURRENT_STORAGE_KEY, jsonStr) && lsOk;
+        SafeLS.set(LS_TIME_KEY, boardData.savedAt);
 
         // ② 내부 저장소(IndexedDB) — 용량 여유가 커서 사진이 많아도 안전
         idbPut('board', { json: jsonStr, savedAt: boardData.savedAt }, 'main').catch(function() {});
@@ -5150,7 +5375,7 @@
       lsOk = __lastSaveLsOk;
       if (typeof bytesLen !== 'number') {
         let raw = 0;
-        try { raw = (localStorage.getItem(CURRENT_STORAGE_KEY) || '').length; } catch (e) { raw = 0; }
+        raw = (SafeLS.get(CURRENT_STORAGE_KEY) || '').length;
         bytesLen = raw > 0 ? raw : __lastSavedBytes;
       } else {
         __lastSavedBytes = bytesLen;
@@ -5174,7 +5399,7 @@
 
     function setThumbSize(size) {
       currentThumbSize = size;
-      localStorage.setItem('workflow_thumb_size', size);
+      SafeLS.set('workflow_thumb_size', size);
       document.querySelectorAll('.btn-thumb-opt').forEach(function(btn) {
         btn.classList.toggle('active', btn.getAttribute('data-size') === size);
       });
@@ -5370,7 +5595,8 @@
                  (card.clientName && card.clientName.toLowerCase().includes(term)) ||
                  (card.storeName && card.storeName.toLowerCase().includes(term)) ||
                  (card.address && card.address.toLowerCase().includes(term)) ||
-                 (card.notes && card.notes.toLowerCase().includes(term));
+                 (card.notes && card.notes.toLowerCase().includes(term)) ||
+                 (card.asNote && String(card.asNote).toLowerCase().includes(term));
         });
 
         // Column Header
@@ -5492,6 +5718,25 @@
       const isLastCol = colIndex === boardData.columns.length - 1;
       const nextColName = !isLastCol ? boardData.columns[colIndex + 1].title : '완료';
 
+      // 0. 🛠️ AS 사항 — 카드 맨 앞(최상단)에 크게 표시 (v5)
+      const asText = String(card.asNote || '').trim();
+      const asDone = !!card.asDone;
+      const isAsColumn = /a\/s|(^|[^a-z])as([^a-z]|$)|하자|수리|애프터|에이에스/i.test(column.title || '');
+      let asHtml = '';
+      if (asText) {
+        asHtml = '<div class="card-as-box' + (asDone ? ' done' : '') + '">' +
+            '<div class="card-as-head">' +
+              '<span class="card-as-badge">🛠️ AS 사항</span>' +
+              (asDone ? '<span class="card-as-done-tag">✅ 처리완료</span>' : '') +
+            '</div>' +
+            '<div class="card-as-text">' + escapeHtml(asText).replace(/\n/g, '<br>') + '</div>' +
+          '</div>';
+      } else if (isAsColumn) {
+        asHtml = asDone
+          ? '<div class="card-as-marker done">✅ A/S 처리 완료</div>'
+          : '<div class="card-as-marker" title="이 카드는 A/S 섹션에 있습니다. ✏️에서 [AS 사항]을 적으면 카드 맨 앞에 크게 표시됩니다.">🛠️ A/S 접수 단계</div>';
+      }
+
       // 1. Top Bar: Checkbox + Urgent + Edit + Date
       const topBarHtml = 
         '<div class="card-top-bar">' +
@@ -5583,7 +5828,7 @@
           '<button class="btn-quote" title="이 건 견적서 만들기 · 카톡으로 보내기">🧾 견적서</button>' +
         '</div>';
 
-      cardEl.innerHTML = topBarHtml + installDateHtml + titleHtml + badgesHtml + imageThumbHtml + settlementHtml + actionsHtml;
+      cardEl.innerHTML = asHtml + topBarHtml + installDateHtml + titleHtml + badgesHtml + imageThumbHtml + settlementHtml + actionsHtml;
 
       // Event Listeners on Card
       const chk = cardEl.querySelector('.card-checkbox');
@@ -5874,6 +6119,8 @@
         document.getElementById('cardTitleInput').value = card.title || '';
         document.getElementById('titlePreview').textContent = '포맷: ' + (card.title || '');
         document.getElementById('cardNotesInput').value = card.notes || '';
+        document.getElementById('cardAsInput').value = card.asNote || '';
+        document.getElementById('cardAsDoneInput').checked = !!card.asDone;
 
         currentCardImages = JSON.parse(JSON.stringify(card.images || []));
         currentCardFiles = JSON.parse(JSON.stringify(card.files || []));
@@ -5908,6 +6155,8 @@
 
         document.getElementById('cardTitleInput').value = '';
         document.getElementById('cardNotesInput').value = '';
+        document.getElementById('cardAsInput').value = '';
+        document.getElementById('cardAsDoneInput').checked = false;
         currentCardImages = [];
         currentCardFiles = [];
         renderModalImagesGrid();
@@ -5975,6 +6224,18 @@
       document.getElementById('cardModal').classList.remove('active');
     }
 
+    // 통합 비고에 적힌 내용을 AS 사항으로 옮깁니다(기존 카드에 AS 내용이 비고로만 있는 경우용).
+    function copyNotesToAs() {
+      const notesEl = document.getElementById('cardNotesInput');
+      const asEl = document.getElementById('cardAsInput');
+      if (!notesEl || !asEl) return;
+      const notes = notesEl.value.trim();
+      if (!notes) { showToast('먼저 [통합 비고]에 내용을 적어 주세요.'); return; }
+      asEl.value = asEl.value.trim() ? (asEl.value.trim() + '\n' + notes) : notes;
+      asEl.focus();
+      showToast('비고 내용을 AS 사항으로 옮겼습니다. [저장 완료]를 눌러 주세요.');
+    }
+
     function saveCard() {
       const editId = document.getElementById('editCardId').value;
       const colId = document.getElementById('cardColumnSelect').value;
@@ -6005,6 +6266,8 @@
       }
 
       const notes = document.getElementById('cardNotesInput').value.trim();
+      const asNote = document.getElementById('cardAsInput').value.trim();
+      const asDone = document.getElementById('cardAsDoneInput').checked;
 
       if (editId) {
         const card = boardData.cards.find(function(c) { return c.id === editId; });
@@ -6027,6 +6290,8 @@
           card.signTypeEtc = signTypeEtc;
           card.title = title;
           card.notes = notes;
+          card.asNote = asNote;
+          card.asDone = asDone;
           card.images = currentCardImages;
           card.files = currentCardFiles;
           card.updatedAt = getNowString();
@@ -6053,6 +6318,8 @@
           taxInvoiceIssued: taxIssuedVal,
           title: title,
           notes: notes,
+          asNote: asNote,
+          asDone: asDone,
           images: currentCardImages,
           files: currentCardFiles,
           updatedAt: getNowString()
@@ -6919,6 +7186,23 @@ function openResetModal() {
 
     // Initialization & Event Wire-Up
     async function init() {
+      try {
+        await initBoard();
+      } catch (err) {
+        console.error('보드 시작 오류:', err);
+        try {
+          if (!boardData) boardData = JSON.parse(JSON.stringify(DEFAULT_DATA_EMPTY));
+          renderBoard();
+        } catch (e) { /* 화면조차 못 그리면 배너로만 안내 */ }
+        showBootError(err);
+      }
+    }
+
+    async function initBoard() {
+      if (!SafeLS.available) {
+        const warn = document.getElementById('storageWarnBanner');
+        if (warn) warn.style.display = 'flex';
+      }
       // ---------- 상단 툴바 ----------
       document.getElementById('btnBackup').addEventListener('click', performBackup);
       document.getElementById('btnOpenBackup').addEventListener('click', openBackupModal);
@@ -7124,7 +7408,7 @@ function openResetModal() {
 </script>
 
 <!-- ===== 클라우드 동기화 (PC ↔ 폰) : GitHub 비공개 저장소 / 비밀 Gist ===== -->
-<script src="sync.js?v=1795625566"></script>
-<script src="app-sync.js?v=1795625566"></script>
+<script src="sync.js?v=v5-20261202"></script>
+<script src="app-sync.js?v=v5-20261202"></script>
 </body>
 </html>
