@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>원스텝 카톡 공지</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="원스텝 카톡 공지">
+  <meta name="theme-color" content="#0f172a">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --kakao: #fee500;
+      --kakao-text: #191919;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0 0 84px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px 10px;
+    }
+    .top-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .top-head h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .btn-reset {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--red);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .amt-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .amt-input {
+      flex: 1;
+      background: var(--panel-2);
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      color: var(--kakao);
+      padding: 10px 12px;
+      font-size: 20px;
+      font-weight: 800;
+      text-align: right;
+      outline: none;
+    }
+    .quick-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .q-btn {
+      flex: 0 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .q-btn.danger { color: var(--red); }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .tab-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+    .tab-btn.active.excl { border-color: var(--accent); background: rgba(56,189,248,0.16); color: #fff; }
+    .tab-btn.active.incl { border-color: var(--green); background: rgba(16,185,129,0.16); color: #fff; }
+    .tab-btn.active.no { border-color: var(--amber); background: rgba(245,158,11,0.16); color: #fff; }
+
+    .container {
+      padding: 12px 14px;
+    }
+    .accordion-btn {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .form-box {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .form-box.open { display: block; }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+    .field input[type="text"],
+    .field textarea {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 10px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .field textarea { min-height: 64px; resize: vertical; }
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .bank-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .bank-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .bank-btn.active {
+      border-color: var(--accent);
+      color: #fff;
+      background: rgba(56,189,248,0.14);
+    }
+    .preview-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .preview-meta {
+      background: var(--panel);
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+    }
+    .preview-pre {
+      margin: 0;
+      padding: 12px;
+      font-family: "Malgun Gothic", "맑은 고딕", monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.97);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      gap: 8px;
+    }
+    .btn-copy-big {
+      flex: 1;
+      background: var(--kakao);
+      color: var(--kakao-text);
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #10b981;
+      color: #06281e;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all .2s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-head">
+    <h1>📋 원스텝 카톡 공지 (모바일)</h1>
+    <button type="button" class="btn-reset" onclick="resetAll()">초기화</button>
+  </div>
+  <div class="amt-row">
+    <input type="text" id="mAmount" class="amt-input" inputmode="numeric" placeholder="금액 입력 (원)" oninput="onAmountInput(this)">
+  </div>
+  <div class="quick-row">
+    <button type="button" class="q-btn" onclick="addAmount(100000)">+10만</button>
+    <button type="button" class="q-btn" onclick="addAmount(500000)">+50만</button>
+    <button type="button" class="q-btn" onclick="addAmount(1000000)">+100만</button>
+    <button type="button" class="q-btn" onclick="addAmount(10000)">+1만</button>
+    <button type="button" class="q-btn danger" onclick="setAmount(0)">0원</button>
+  </div>
+  <div class="tabs">
+    <button type="button" class="tab-btn active excl" id="tabExcl" onclick="switchMode('excl')">① 부가세 미포함</button>
+    <button type="button" class="tab-btn incl" id="tabIncl" onclick="switchMode('incl')">② 부가세 포함</button>
+    <button type="button" class="tab-btn no" id="tabNo" onclick="switchMode('no')">③ 계산서 미발행</button>
+  </div>
+</div>
+
+<div class="container">
+  <button type="button" class="accordion-btn" onclick="toggleForm()">
+    <span>📝 상호·담당자·작업내용 입력 (비워두면 공란)</span>
+    <span id="accArrow">▼ 열기</span>
+  </button>
+
+  <div class="form-box" id="formBox">
+    <div class="field">
+      <label>
+        <span>상호</span>
+        <label class="inline-check"><input type="checkbox" id="chkDatePrefix" onchange="render()"> 오늘날짜(YYMMDD-)</label>
+      </label>
+      <input type="text" id="mBiz" placeholder="비워두면 공란" oninput="render()">
+    </div>
+    <div class="field">
+      <label>
+        <span>담당자</span>
+        <label class="inline-check"><input type="checkbox" id="chkNim" checked onchange="render()"> 님 붙임</label>
+      </label>
+      <input type="text" id="mManager" placeholder="비워두면 공란" oninput="onMgrInput()">
+    </div>
+    <div class="field">
+      <label>
+        <span>입금자명</span>
+        <label class="inline-check"><input type="checkbox" id="chkSyncDep" checked onchange="onMgrInput()"> 담당자 동일</label>
+      </label>
+      <input type="text" id="mDepositor" placeholder="비워두면 공란" oninput="render()">
+    </div>
+    <div class="field">
+      <label><span>연락처</span></label>
+      <input type="text" id="mPhone" placeholder="비워두면 공란" oninput="render()">
+    </div>
+    <div class="field">
+      <label><span>주소</span></label>
+      <input type="text" id="mAddr" placeholder="비워두면 공란" oninput="render()">
+    </div>
+    <div class="field">
+      <label><span>입금 계좌 (계산서 발행 건)</span></label>
+      <div class="bank-row">
+        <button type="button" class="bank-btn active" id="mBankHana" onclick="selectBank('hana')">계좌1 (세금계산서)</button>
+        <button type="button" class="bank-btn" id="mBankBusan" onclick="selectBank('busan')">계좌2 (미발행)</button>
+      </div>
+      <input type="text" id="mAcc1" style="margin-top:6px;" placeholder="계좌1 — 예: ○○은행 000-000000-00000 예금주" autocomplete="off" oninput="onAccInput()">
+      <input type="text" id="mAcc2" style="margin-top:6px;" placeholder="계좌2 — 예: ○○은행 0000000000000 예금주" autocomplete="off" oninput="onAccInput()">
+      <div style="font-size:11px; color:var(--muted); margin-top:4px;">입력한 계좌는 이 기기 브라우저에만 저장됩니다.</div>
+      <label class="inline-check" style="margin-top:6px;">
+        <input type="checkbox" id="chkNoTaxBusan" checked onchange="render()"> 계산서 미발행은 자동으로 계좌2
+      </label>
+    </div>
+    <div class="field">
+      <label><span>[작업 내용]</span></label>
+      <textarea id="mWork" placeholder="비워두면 공란" oninput="render()"></textarea>
+    </div>
+    <div class="field" style="margin-bottom:0;">
+      <label><span>[특이사항]</span></label>
+      <textarea id="mNote" placeholder="비워두면 공란" oninput="render()"></textarea>
+    </div>
+  </div>
+
+  <div class="preview-card">
+    <div class="preview-meta">
+      <span id="modeTitle">① 부가세 미포함 (별도)</span>
+      <span id="modeTotal">총 0원</span>
+    </div>
+    <pre class="preview-pre" id="mPreview"></pre>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <button type="button" class="btn-copy-big" onclick="copyCurrent()">📋 지금 선택된 공지 복사</button>
+</div>
+
+<div class="toast" id="mToast">복사 완료!</div>
+
+<script>
+  var curMode = 'excl';
+  var selectedBank = 'hana';
+  var ACC_KEY = 'onestep_notice_accounts_v1';
+  var BANKS = { hana: '', busan: '' };
+  var LINE = '━━━━━━━━━━━━━━━━━━━━';
+
+  function fmt(n) { return (Number(n) || 0).toLocaleString('ko-KR'); }
+
+  function parseAmount() {
+    var raw = document.getElementById('mAmount').value.replace(/[^0-9]/g, '');
+    return raw ? parseInt(raw, 10) : 0;
+  }
+
+  function onAmountInput(el) {
+    var raw = el.value.replace(/[^0-9]/g, '');
+    el.value = raw ? parseInt(raw, 10).toLocaleString('ko-KR') : '';
+    render();
+  }
+
+  function setAmount(n) {
+    var val = Math.max(0, Math.round(n));
+    document.getElementById('mAmount').value = val ? val.toLocaleString('ko-KR') : '';
+    render();
+  }
+
+  function addAmount(d) { setAmount(parseAmount() + d); }
+
+  function switchMode(mode) {
+    curMode = mode;
+    document.getElementById('tabExcl').classList.toggle('active', mode === 'excl');
+    document.getElementById('tabIncl').classList.toggle('active', mode === 'incl');
+    document.getElementById('tabNo').classList.toggle('active', mode === 'no');
+    render();
+  }
+
+  function toggleForm() {
+    var box = document.getElementById('formBox');
+    var open = box.classList.toggle('open');
+    document.getElementById('accArrow').textContent = open ? '▲ 접기' : '▼ 열기';
+  }
+
+  function onMgrInput() {
+    if (document.getElementById('chkSyncDep').checked) {
+      document.getElementById('mDepositor').value = document.getElementById('mManager').value.replace(/님\s*$/, '');
+    }
+    render();
+  }
+
+  function selectBank(b) {
+    selectedBank = b;
+    document.getElementById('mBankHana').classList.toggle('active', b === 'hana');
+    document.getElementById('mBankBusan').classList.toggle('active', b === 'busan');
+    render();
+  }
+
+  function loadAccounts() {
+    try {
+      var d = JSON.parse(localStorage.getItem(ACC_KEY) || '{}') || {};
+      BANKS.hana = d.hana || '';
+      BANKS.busan = d.busan || '';
+    } catch (e) { BANKS.hana = ''; BANKS.busan = ''; }
+    var a1 = document.getElementById('mAcc1');
+    var a2 = document.getElementById('mAcc2');
+    if (a1) a1.value = BANKS.hana;
+    if (a2) a2.value = BANKS.busan;
+  }
+
+  function onAccInput() {
+    var a1 = document.getElementById('mAcc1');
+    var a2 = document.getElementById('mAcc2');
+    BANKS.hana = a1 ? a1.value.trim() : '';
+    BANKS.busan = a2 ? a2.value.trim() : '';
+    try { localStorage.setItem(ACC_KEY, JSON.stringify(BANKS)); } catch (e) {}
+    render();
+  }
+
+  function resetAll() {
+    ['mAmount', 'mBiz', 'mManager', 'mDepositor', 'mPhone', 'mAddr', 'mWork', 'mNote'].forEach(function(id) {
+      document.getElementById(id).value = '';
+    });
+    render();
+  }
+
+  function getTodayPrefix() {
+    var d = new Date();
+    return String(d.getFullYear()).slice(-2) + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '-';
+  }
+
+  function calcSplits(total) {
+    var dep = Math.round(total * 0.1);
+    var mid1 = Math.round(total * 0.5);
+    var mid2 = Math.round(total * 0.3);
+    return { dep: dep, mid1: mid1, mid2: mid2, bal: total - dep - mid1 - mid2 };
+  }
+
+  function render() {
+    var amt = parseAmount();
+    var biz = document.getElementById('mBiz').value.trim();
+    if (biz && document.getElementById('chkDatePrefix').checked && !/^\d{6}-/.test(biz)) {
+      biz = getTodayPrefix() + biz;
+    }
+    var mgr = document.getElementById('mManager').value.trim();
+    if (mgr && document.getElementById('chkNim').checked && !mgr.endsWith('님')) mgr += '님';
+    var phone = document.getElementById('mPhone').value.trim();
+    var addr = document.getElementById('mAddr').value.trim();
+    var depName = document.getElementById('mDepositor').value.trim();
+
+    var header = [
+      '상호 : ' + biz,
+      '담당자 : ' + mgr,
+      '연락처 : ' + phone,
+      '주소 : ' + addr,
+      '입금자명 : ' + depName
+    ].join('\n');
+
+    var q = [LINE, '[견적·입금]', LINE];
+    var total = 0;
+    var bankText = BANKS[selectedBank] || '계좌 입력 필요';
+    var includeTaxNote = true;
+
+    if (curMode === 'excl') {
+      var vat = Math.round(amt * 0.1);
+      total = amt + vat;
+      q.push('견적 : ' + fmt(amt) + '원 (부가세 별도)');
+      q.push('부가세 : ' + fmt(vat) + '원 (10%)');
+      q.push('총 견적 : ' + fmt(total) + '원 (부가세 포함)');
+      document.getElementById('modeTitle').textContent = '① 부가세 미포함 (별도)';
+    } else if (curMode === 'incl') {
+      total = amt;
+      var sup = Math.round(total / 1.1);
+      q.push('견적 : ' + fmt(sup) + '원 (부가세 별도)');
+      q.push('부가세 : ' + fmt(total - sup) + '원 (10%)');
+      q.push('총 견적 : ' + fmt(total) + '원 (부가세 포함)');
+      document.getElementById('modeTitle').textContent = '② 부가세 포함';
+    } else {
+      total = amt;
+      q.push('견적 : ' + fmt(total) + '원 (계산서 미발행)');
+      q.push('총 견적 : ' + fmt(total) + '원');
+      if (document.getElementById('chkNoTaxBusan').checked) bankText = BANKS.busan || '계좌 입력 필요';
+      includeTaxNote = false;
+      document.getElementById('modeTitle').textContent = '③ 계산서 미발행';
+    }
+
+    document.getElementById('modeTotal').textContent = '총 ' + fmt(total) + '원';
+
+    var sp = calcSplits(total);
+    q.push('');
+    q.push('계약금 10% : ' + fmt(sp.dep) + '원 (계약 시)');
+    q.push('중도금 1차 50% : ' + fmt(sp.mid1) + '원 (간판제작)');
+    q.push('중도금 2차 30% : ' + fmt(sp.mid2) + '원 (시공일 지정)');
+    q.push('잔금 10% : ' + fmt(sp.bal) + '원 (시공 완료 당일 지급)');
+    q.push('');
+    q.push('[입금 계좌]');
+    q.push(bankText);
+
+    var footer = [
+      LINE, '[작업 내용]', LINE, document.getElementById('mWork').value.trim(), '',
+      LINE, '[특이사항]', LINE, document.getElementById('mNote').value.trim(), '',
+      LINE, '[안내]', LINE,
+      '+네이버 1천원 구매 후',
+      '리뷰 별점5 포토리뷰 작성 시 1만원 당일지급',
+      'https://smartstore.naver.com/onestepsign/products/11911888865'
+    ];
+    if (includeTaxNote) {
+      footer.push('');
+      footer.push('★세금계산서 매월 5일 발행');
+    }
+    footer.push(LINE);
+
+    document.getElementById('mPreview').textContent = header + '\n\n' + q.join('\n') + '\n\n' + footer.join('\n');
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById('mToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(function() { t.classList.remove('show'); }, 1800);
+  }
+
+  function copyCurrent() {
+    var text = document.getElementById('mPreview').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        showToast('카톡 공지 복사 완료!');
+      }).catch(function() { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('카톡 공지 복사 완료!'); }
+    catch (e) { showToast('길게 눌러 직접 복사해 주세요.'); }
+    document.body.removeChild(ta);
+  }
+
+  loadAccounts();
+  render();
+</script>
+</body>
+</html>
