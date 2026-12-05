@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#141821">
+<title>간판 상담 신청 · 원스텝서울</title>
+<meta name="description" content="이름·연락처·설치 지역, 3칸이면 접수됩니다. 확인 후 카카오톡으로 연락드립니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="간판 상담 신청 · 원스텝서울">
+<meta property="og:description" content="이름·연락처·설치 지역, 3칸이면 접수됩니다. 확인 후 카카오톡으로 연락드립니다.">
+<meta property="og:url" content="https://onestepseoul.github.io/consult.html">
+<meta property="og:image" content="https://onestepseoul.github.io/og-onestep-promo.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!--
+  ============================================================
+  원스텝서울 · 간판 상담 신청 (consult.html)
+
+  ▶ 쓰임: 스레드·인스타 프로필 바이오의 링크. 전화 유도 없이
+     이름·연락처·설치 지역 3칸만 받아 구글 시트로 보냅니다.
+
+  ▶ 저장: 기존 원스텝서울_랜딩_신청DB Apps Script 웹앱에
+     support.html 과 같은 키(type·code·name·phone·store·reviewUrl·
+     benefit·marketingAgree·pageUrl)로 POST 합니다. type=support 이므로
+     '미시공_무료혜택' 탭에 쌓이고, 혜택(benefit) 칸에
+     "간판 상담 신청(스레드·인스타)" 이 들어가 다른 신청과 구분됩니다.
+
+  ▶ 개인별 링크: consult.html?code=A12  → 제출 시 고객번호로 함께 접수
+  ▶ 같은 브라우저 7일 내 재제출은 한 번 더 확인합니다(localStorage).
+  ============================================================
+-->
+<style>
+  :root{
+    --ink:#14161a;
+    --ink2:#4a4f57;
+    --ink3:#878d96;
+    --line:#e7e2d9;
+    --bg:#f7f5f1;
+    --card:#ffffff;
+    --brand:#ff5a1f;
+    --brand-dark:#e04a12;
+    --navy:#141821;
+    --ok:#12805c;
+    --bad:#d92d20;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(20,22,26,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Helvetica Neue",Arial,sans-serif;
+    font-size:16px;line-height:1.55;
+    -webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:anywhere;
+  }
+  .wrap{max-width:480px;margin:0 auto;padding:0 18px}
+
+  /* ---------- 상단 ---------- */
+  .top{
+    position:relative;color:#fff;overflow:hidden;
+    background:
+      radial-gradient(120% 90% at 88% -10%, rgba(255,90,31,.38) 0%, rgba(255,90,31,0) 62%),
+      linear-gradient(165deg,#1c2330 0%,#141821 62%,#0f131a 100%);
+    border-bottom-left-radius:26px;border-bottom-right-radius:26px;
+  }
+  .top::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.13;
+    background:repeating-linear-gradient(115deg, rgba(255,255,255,.9) 0 2px, transparent 2px 26px);
+    -webkit-mask-image:linear-gradient(180deg,transparent 45%,#000 100%);
+    mask-image:linear-gradient(180deg,transparent 45%,#000 100%);
+  }
+  .top .wrap{position:relative;z-index:2;padding-top:14px;padding-bottom:22px}
+  .bar{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;letter-spacing:-.01em}
+  .bar .dot{width:8px;height:8px;border-radius:2px;background:var(--brand);flex:0 0 8px}
+  .bar .sep{flex:1}
+  .bar .tag{
+    font-size:11.5px;font-weight:700;color:#ffd9c9;
+    border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
+    padding:3px 9px;border-radius:999px;white-space:nowrap;
+  }
+  .kicker{
+    display:inline-block;margin:18px 0 0;font-size:12px;font-weight:800;letter-spacing:.02em;
+    color:#ffb59a;
+  }
+  h1{margin:6px 0 0;font-size:27px;line-height:1.3;font-weight:800;letter-spacing:-.03em}
+  h1 em{font-style:normal;color:#ff7a45}
+  .lead{margin:8px 0 0;font-size:14px;line-height:1.55;color:#c9cdd4}
+  .lead b{color:#fff;font-weight:700}
+
+  /* ---------- 신청 카드 ---------- */
+  main{padding-bottom:26px}
+  .card{
+    position:relative;z-index:3;margin-top:-14px;
+    background:var(--card);border:1px solid rgba(20,22,26,.05);
+    border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:16px 16px 14px;
+  }
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);margin-bottom:5px}
+  .field label .req{color:var(--brand);margin-left:2px}
+  .field input{
+    display:block;width:100%;height:46px;padding:0 13px;
+    font:inherit;font-size:16px;font-weight:600;color:var(--ink);
+    background:#fbfaf8;border:1.5px solid var(--line);border-radius:11px;
+    outline:none;transition:border-color .12s,background .12s;
+  }
+  .field input::placeholder{color:#b0b5bd;font-weight:500}
+  .field input:focus{border-color:var(--brand);background:#fff}
+  .field.bad input{border-color:var(--bad);background:#fff6f5}
+  .err{display:none;margin:5px 0 0;font-size:11.5px;font-weight:700;color:var(--bad)}
+  .err.on{display:block}
+
+  /* 동의 */
+  .agree{
+    display:flex;align-items:flex-start;gap:9px;
+    margin:12px 0 0;padding:11px 12px;
+    background:#fbfaf8;border:1.5px solid var(--line);border-radius:11px;
+    transition:border-color .12s,background .12s;
+  }
+  .agree.on{border-color:#ffc8b3;background:#fffaf7}
+  .agree.bad{border-color:var(--bad);background:#fff6f5}
+  .agree input{
+    appearance:none;-webkit-appearance:none;flex:0 0 18px;
+    width:18px;height:18px;margin:1px 0 0;border:1.5px solid #c3c8d0;border-radius:5px;
+    background:#fff;cursor:pointer;position:relative;
+  }
+  .agree input:checked{background:var(--brand);border-color:var(--brand)}
+  .agree input:checked::after{
+    content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;
+    border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
+  }
+  .agree .txt{flex:1;font-size:12.5px;line-height:1.5;color:var(--ink2)}
+  .agree .txt b{color:var(--ink);font-weight:700}
+  .agree .txt .must{color:var(--brand);font-weight:800}
+  .more{margin-top:3px}
+  .more summary{
+    display:inline-block;font-size:11.5px;font-weight:700;color:var(--ink3);
+    cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:2px;
+  }
+  .more summary::-webkit-details-marker{display:none}
+  .more div{
+    margin-top:6px;padding:9px 10px;border-radius:9px;background:#f4f2ee;
+    font-size:11.5px;line-height:1.6;color:var(--ink2);
+  }
+
+  /* 버튼 */
+  .submit{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    width:100%;height:52px;margin-top:12px;
+    font:inherit;font-size:16.5px;font-weight:800;letter-spacing:-.02em;color:#fff;
+    background:linear-gradient(180deg,#ff6a2e,#e8500f);
+    border:0;border-radius:13px;cursor:pointer;
+    box-shadow:0 6px 16px rgba(232,80,15,.28);
+    transition:transform .08s,filter .12s,box-shadow .12s;
+  }
+  .submit:active{transform:translateY(1px)}
+  .submit:disabled{background:#e4e0d9;color:#a6a39d;box-shadow:none;cursor:default}
+  .submit.sending{background:#c9c5be;color:#fff;box-shadow:none}
+  .submit .arw{font-size:15px;transform:translateY(-.5px)}
+  .note{margin:8px 0 0;text-align:center;font-size:11.5px;color:var(--ink3)}
+  .note b{color:var(--ink2);font-weight:700}
+
+  /* 완료 */
+  .done{display:none;text-align:center;padding:8px 2px 6px}
+  .done.on{display:block}
+  .done .ico{
+    width:46px;height:46px;margin:0 auto 10px;border-radius:999px;
+    background:#e8f6f0;color:var(--ok);
+    display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;
+  }
+  .done h2{margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.02em}
+  .done p{margin:0;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+  .done p b{color:var(--ink);font-weight:800}
+  .kakao{
+    display:inline-flex;align-items:center;gap:7px;margin-top:12px;
+    padding:9px 14px;border-radius:10px;background:#fdf6c9;border:1px solid #f2e79a;
+    font-size:12.5px;font-weight:700;color:#5a4b00;
+  }
+  .kakao button{
+    font:inherit;font-size:11.5px;font-weight:800;color:#5a4b00;
+    background:#fff;border:1px solid #e6d87b;border-radius:7px;
+    padding:3px 8px;cursor:pointer;
+  }
+
+  /* 안심 3개 */
+  .trust{display:flex;gap:6px;margin:14px 0 0}
+  .trust div{
+    flex:1;text-align:center;padding:9px 4px;border-radius:12px;
+    background:#fff;border:1px solid var(--line);
+    font-size:11px;font-weight:700;color:var(--ink2);line-height:1.35;
+  }
+  .trust span{display:block;font-size:13.5px;margin-bottom:2px}
+
+  /* 푸터 */
+  footer{padding:8px 0 26px;text-align:center}
+  footer .biz{font-size:10.5px;line-height:1.7;color:#9aa0a8}
+  footer .biz b{color:#7f858d;font-weight:700}
+  footer .cs{margin-top:6px;font-size:11px;color:#9aa0a8}
+  footer .cs b{color:var(--ink2);font-weight:800}
+
+  @media (max-height:700px){
+    .kicker{margin-top:12px}
+    h1{font-size:25px}
+    .top .wrap{padding-bottom:18px}
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="wrap">
+    <div class="bar">
+      <span class="dot"></span><span>원스텝서울</span>
+      <span class="sep"></span>
+      <span class="tag">간판 제작 · 시공</span>
+    </div>
+    <p class="kicker">간판 상담 신청</p>
+    <h1>간판 상담,<br><em>3칸</em>이면 됩니다</h1>
+    <p class="lead">이름 · 연락처 · 설치 지역만 남겨 주세요.<br>확인하고 <b>카카오톡으로</b> 편하게 연락드립니다.</p>
+  </div>
+</div>
+
+<main>
+  <div class="wrap">
+
+    <form class="card" id="intakeForm" novalidate>
+      <div class="field" id="wName">
+        <label for="fName">이름<span class="req">*</span></label>
+        <input id="fName" name="name" type="text" inputmode="text" autocomplete="name"
+               placeholder="성함" maxlength="20">
+        <p class="err" id="eName">이름을 적어 주세요.</p>
+      </div>
+
+      <div class="field" id="wPhone">
+        <label for="fPhone">연락처<span class="req">*</span></label>
+        <input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel"
+               placeholder="010-0000-0000" maxlength="13">
+        <p class="err" id="ePhone">연락처를 정확히 적어 주세요.</p>
+      </div>
+
+      <div class="field" id="wStore">
+        <label for="fStore">설치 지역<span class="req">*</span></label>
+        <input id="fStore" name="store" type="text" autocomplete="off"
+               placeholder="예) 서울 강남구 역삼동" maxlength="60">
+        <p class="err" id="eStore">간판을 설치할 지역을 적어 주세요.</p>
+      </div>
+
+      <div class="agree" id="agreeBox">
+        <input id="agreeRequired" type="checkbox">
+        <div class="txt">
+          <label for="agreeRequired"><span class="must">[필수]</span> 상담 접수 및 <b>개인정보 수집·이용</b>에 동의합니다.</label>
+          <details class="more">
+            <summary>자세히 보기</summary>
+            <div>
+              수집 항목: 이름, 연락처, 설치 지역<br>
+              이용 목적: 간판 상담·견적 안내, 연락<br>
+              보유 기간: 상담 종료 후 6개월<br>
+              동의를 거부하실 수 있으나, 이 경우 상담 접수가 어렵습니다.
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <button class="submit" id="submitBtn" type="submit" disabled>
+        <span id="submitLabel">상담 신청하기</span><span class="arw">→</span>
+      </button>
+      <p class="note" id="submitNote"><b>현장 사진은 필요 없습니다</b> · 1분이면 끝납니다</p>
+
+      <div class="done" id="doneBox">
+        <div class="ico">✓</div>
+        <h2>접수되었습니다!</h2>
+        <p>확인 후 <b>카카오톡(one289)</b> 또는 <b>문자</b>로<br>편하게 연락드리겠습니다.</p>
+        <div class="kakao">
+          <span>카카오톡 ID <b>one289</b></span>
+          <button type="button" id="copyId">복사</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="trust">
+      <div><span>✍️</span>3칸만 적으면<br>접수 끝</div>
+      <div><span>📷</span>현장 사진<br>필요 없음</div>
+      <div><span>💬</span>카톡으로<br>편하게 상담</div>
+    </div>
+
+    <footer>
+      <div class="biz">
+        <b>원스텝서울(주)</b> · 대표 여용구 · 사업자등록번호 338-86-03565<br>
+        개인정보 보호책임자 여용구
+      </div>
+      <div class="cs">문의 <b>카카오톡 one289</b></div>
+    </footer>
+
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 설정 ---------- */
+  var WEBHOOK = "https://script.google.com/macros/s/AKfycbw_dz50eWmabML1CP5GS18ofo12mbs9ViYdOcRKxhpl4OcGg8WNiHbUhM2tvhYM9hHH/exec";
+  var PAGE_TYPE = "support";                                   /* 미시공_무료혜택 탭 */
+  var BENEFIT = "간판 상담 신청(스레드·인스타)";
+  var LAST_KEY = "onestep_consult_last_submit";                /* 이 브라우저 최근 접수 */
+  var SEVEN_DAYS = 7 * 86400000;
+
+  var qCode = "";
+  try {
+    qCode = new URLSearchParams(window.location.search).get("code") || "";
+  } catch (e) { qCode = ""; }
+
+  var state = { sending: false };
+  function $(id) { return document.getElementById(id); }
+  function val(id) { var e = $(id); return e ? String(e.value || "").trim() : ""; }
+  function digits(s) { return String(s || "").replace(/[^0-9]/g, ""); }
+
+  /* ---------- 7일 중복 방지 ---------- */
+  function storeGet(k) { try { return window.localStorage ? window.localStorage.getItem(k) : null; } catch (e) { return null; } }
+  function storeSet(k, v) { try { if (window.localStorage) window.localStorage.setItem(k, v); } catch (e) {} }
+  function lastSubmit() {
+    var raw = storeGet(LAST_KEY);
+    if (!raw) return null;
+    try { var j = JSON.parse(raw); return (j && j.at) ? j : null; } catch (e) { return null; }
+  }
+  function dayStamp(ms) {
+    var d = new Date(Number(ms));
+    return (d.getMonth() + 1) + "월 " + d.getDate() + "일";
+  }
+
+  /* ---------- 입력 검사 ---------- */
+  function markBad(wrapId, errId, bad) {
+    var w = $(wrapId), e = $(errId);
+    if (w) w.classList.toggle("bad", !!bad);
+    if (e) e.classList.toggle("on", !!bad);
+  }
+  function checkName(v) { return v.replace(/\s/g, "").length >= 1; }
+  function checkPhone(d) { return /^0\d{9,10}$/.test(d); }
+  function checkStore(v) { return v.length >= 2; }
+
+  function validate() {
+    var ok = true, first = null;
+    if (!checkName(val("fName"))) { markBad("wName", "eName", true); ok = false; first = first || $("fName"); }
+    else markBad("wName", "eName", false);
+
+    if (!checkPhone(digits(val("fPhone")))) { markBad("wPhone", "ePhone", true); ok = false; first = first || $("fPhone"); }
+    else markBad("wPhone", "ePhone", false);
+
+    if (!checkStore(val("fStore"))) { markBad("wStore", "eStore", true); ok = false; first = first || $("fStore"); }
+    else markBad("wStore", "eStore", false);
+
+    if (!ok && first) { try { first.focus(); } catch (e) {} }
+    return ok;
+  }
+
+  /* ---------- 동의 체크 → 버튼 열기 ---------- */
+  function refreshSubmit() {
+    var agree = $("agreeRequired"), btn = $("submitBtn"), box = $("agreeBox");
+    var ok = !!(agree && agree.checked);
+    if (btn) btn.disabled = !ok || state.sending;
+    if (box) {
+      box.classList.toggle("on", ok);
+      if (ok) box.classList.remove("bad");
+    }
+  }
+
+  /* ---------- 완료 / 실패 화면 ---------- */
+  function showDone(scroll) {
+    var form = $("intakeForm"), box = $("doneBox"), btn = $("submitBtn"), note = $("submitNote");
+    if (form) {
+      ["wName", "wPhone", "wStore", "agreeBox"].forEach(function (id) {
+        var el = $(id); if (el) el.style.display = "none";
+      });
+      var card = form;
+      if (card) card.style.paddingTop = "18px";
+    }
+    if (btn) btn.style.display = "none";
+    if (note) note.style.display = "none";
+    if (box) box.classList.add("on");
+    /* 개인정보가 남지 않도록 입력값을 비웁니다. */
+    ["fName", "fPhone", "fStore"].forEach(function (id) { var el = $(id); if (el) el.value = ""; });
+    if (scroll && box) {
+      try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+    }
+    window.__consultSent = true;
+  }
+
+  function showFail() {
+    var msg = "전송에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+    if (!navigator.onLine) msg = "인터넷 연결을 확인한 뒤 다시 시도해 주세요.";
+    try { alert(msg + "\n\n계속 안 되면 카카오톡 one289로 알려주세요."); } catch (e) {}
+  }
+
+  /* ---------- 전송 ---------- */
+  function submitIntake() {
+    if (state.sending) return;
+
+    var allOk = validate();
+    var agree = $("agreeRequired");
+    if (!agree || !agree.checked) {
+      var box = $("agreeBox");
+      if (box) box.classList.add("bad");
+    }
+    if (!allOk || !agree || !agree.checked) {
+      if (!allOk) return;
+      if (box) { try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
+      return;
+    }
+
+    var phoneDigits = digits(val("fPhone"));
+
+    /* 같은 브라우저에서 7일 내 접수 기록이 있으면 한 번 더 확인합니다. */
+    var rec = lastSubmit();
+    if (rec && (Date.now() - Number(rec.at)) < SEVEN_DAYS) {
+      var same = !!(rec.phoneDigits && phoneDigits && String(rec.phoneDigits) === phoneDigits);
+      var go = true;
+      try {
+        go = window.confirm(
+          "이 브라우저에서 " + dayStamp(rec.at) + "에 " + (same ? "같은 번호로 " : "") +
+          "이미 접수되었습니다.\n\n그래도 새로 접수할까요?"
+        );
+      } catch (e) { go = true; }
+      if (!go) return;
+    }
+
+    var sent = { phoneDigits: phoneDigits, name: val("fName"), store: val("fStore") };
+
+    var params = new URLSearchParams();
+    params.set("type", PAGE_TYPE);
+    params.set("code", qCode || "");
+    params.set("name", val("fName"));
+    params.set("phone", val("fPhone"));
+    params.set("store", val("fStore"));
+    params.set("reviewUrl", "");
+    params.set("benefit", BENEFIT);
+    params.set("marketingAgree", "N");
+    params.set("pageUrl", window.location.href);
+
+    var btn = $("submitBtn"), label = $("submitLabel");
+    state.sending = true;
+    if (btn) { btn.disabled = true; btn.classList.add("sending"); }
+    if (label) label.textContent = "전송 중…";
+
+    var settled = false, timer = null, ctrl = null;
+    function stopTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+
+    function resetBtn() {
+      state.sending = false;
+      if (btn) { btn.disabled = false; btn.classList.remove("sending"); }
+      if (label) label.textContent = "상담 신청하기";
+    }
+    function done() {
+      if (settled) return;
+      settled = true; stopTimer();
+      if (btn) { btn.classList.remove("sending"); }
+      showDone(true);
+      storeSet(LAST_KEY, JSON.stringify({ at: Date.now(), phoneDigits: sent.phoneDigits, name: sent.name, store: sent.store }));
+    }
+    function fail() {
+      if (settled) return;
+      settled = true; stopTimer();
+      resetBtn();
+      showFail();
+    }
+
+    /* 1) 응답까지 읽는 POST. {"ok":true} 가 왔을 때만 완료로 봅니다.
+       2) 인앱 브라우저 등에서 CORS 가 막히면 숨은 iframe 으로 같은 값을 전송합니다. */
+    function postByFrame() {
+      if (settled) return;
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      stopTimer();
+      timer = setTimeout(fail, 25000);
+
+      var name = "consultSink" + Math.floor(Math.random() * 1e6);
+      var frame = document.createElement("iframe");
+      frame.name = name;
+      frame.setAttribute("title", "상담 신청 전송");
+      frame.style.display = "none";
+      frame.onload = function () {
+        var same = true;
+        try { same = !!frame.contentWindow.location.href; } catch (e) { same = false; }
+        if (same) return;   /* about:blank — 아직 전송 전 */
+        done();
+      };
+      document.body.appendChild(frame);
+
+      var f = document.createElement("form");
+      f.method = "POST";
+      f.action = WEBHOOK;
+      f.target = name;
+      f.style.display = "none";
+      params.forEach(function (v, k) {
+        var i = document.createElement("input");
+        i.type = "hidden"; i.name = k; i.value = v;
+        f.appendChild(i);
+      });
+      document.body.appendChild(f);
+      try { f.submit(); } catch (e) { fail(); }
+    }
+
+    timer = setTimeout(postByFrame, 20000);
+    try {
+      ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+      fetch(WEBHOOK, { method: "POST", body: params, signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) {
+          return r.text().then(function (body) {
+            var j = null;
+            try { j = JSON.parse(body); } catch (e) {}
+            if (j && j.ok) done(); else fail();
+          });
+        })
+        .catch(function () { postByFrame(); });
+    } catch (e) { postByFrame(); }
+  }
+
+  /* ---------- 이벤트 ---------- */
+  function bind() {
+    var agree = $("agreeRequired");
+    if (agree) agree.addEventListener("change", refreshSubmit);
+
+    var form = $("intakeForm");
+    if (form) form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (state.sending) return;
+      submitIntake();
+    });
+
+    /* 입력하면 그 칸의 오류 표시를 지웁니다. */
+    $("fName").addEventListener("input", function () { markBad("wName", "eName", false); });
+    $("fStore").addEventListener("input", function () { markBad("wStore", "eStore", false); });
+    $("fPhone").addEventListener("input", function () {
+      markBad("wPhone", "ePhone", false);
+      var d = digits($("fPhone").value).slice(0, 11);
+      var out = d;
+      if (d.length === 11) out = d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+      else if (d.length === 10) out = d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+      if ($("fPhone").value !== out) $("fPhone").value = out;
+    });
+
+    var copy = $("copyId");
+    if (copy) copy.addEventListener("click", function () {
+      var txt = "one289";
+      function ok() { copy.textContent = "복사됨"; setTimeout(function () { copy.textContent = "복사"; }, 1600); }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(ok, ok);
+        } else {
+          var t = document.createElement("textarea");
+          t.value = txt; t.style.position = "fixed"; t.style.opacity = "0";
+          document.body.appendChild(t); t.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          document.body.removeChild(t); ok();
+        }
+      } catch (e) {}
+    });
+
+    /* 이미 접수한 브라우저면 살짝 알려 줍니다. */
+    var rec = lastSubmit();
+    if (rec && (Date.now() - Number(rec.at)) < SEVEN_DAYS) {
+      var note = $("submitNote");
+      if (note) note.innerHTML = dayStamp(rec.at) + "에 접수하신 기록이 있습니다. 새로 접수하실 때는 그대로 보내 주세요.";
+    }
+
+    refreshSubmit();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
+  else bind();
+})();
+</script>
+</body>
+</html>
