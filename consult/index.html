@@ -357,13 +357,16 @@
 
   /* ---------- 동의 체크 → 버튼 열기 ---------- */
   function refreshSubmit() {
-    var agree = $("agreeRequired"), btn = $("submitBtn"), box = $("agreeBox");
+    var agree = $("agreeRequired"), btn = $("submitBtn"), box = $("agreeBox"), note = $("submitNote");
     var ok = !!(agree && agree.checked);
     if (btn) btn.disabled = !ok || state.sending;
     if (box) {
       box.classList.toggle("on", ok);
       if (ok) box.classList.remove("bad");
     }
+    if (note) note.innerHTML = ok
+      ? "<b>현장 사진은 필요 없습니다</b> · 1분이면 끝납니다"
+      : "위 동의에 체크하시면 <b>신청할 수 있습니다</b>";
   }
 
   /* ---------- 완료 / 실패 화면 ---------- */
@@ -561,9 +564,9 @@
     if (rec && (Date.now() - Number(rec.at)) < SEVEN_DAYS) {
       var note = $("submitNote");
       if (note) note.innerHTML = dayStamp(rec.at) + "에 접수하신 기록이 있습니다. 새로 접수하실 때는 그대로 보내 주세요.";
+    } else {
+      refreshSubmit();
     }
-
-    refreshSubmit();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
