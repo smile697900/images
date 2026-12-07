@@ -863,12 +863,12 @@ function renderAddedItems() {
     card.className = "quote-item-card";
     card.innerHTML = `
       <div class="item-head">
-        <span style="font-weight:800; font-size:11px; color:var(--text-muted); flex:0 0 auto; padding-top:8px;">${idx + 1}</span>
+        <span style="flex:0 0 auto; min-width:18px; height:34px; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:11px; color:#fff; background:#475569; border-radius:6px; margin-right:4px;">${idx + 1}</span>
         <input type="text" class="item-name-input" value="${it.name}" onchange="mItems[${idx}].name=this.value; updateAll();" style="flex:1; min-width:0;">
-        <div style="display:flex; gap:3px; flex:0 0 auto;">
-          <button type="button" onclick="moveItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="위로 이동" style="width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:#f8fafc;color:#334155;font-weight:800;font-size:13px;line-height:1;padding:0;${idx === 0 ? 'opacity:.35;' : ''}">▲</button>
-          <button type="button" onclick="moveItem(${idx}, 1)" ${idx === mItems.length - 1 ? 'disabled' : ''} title="아래로 이동" style="width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:#f8fafc;color:#334155;font-weight:800;font-size:13px;line-height:1;padding:0;${idx === mItems.length - 1 ? 'opacity:.35;' : ''}">▼</button>
-          <button class="item-del-btn" onclick="deleteItem(${idx})" style="width:30px;height:30px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;">✕</button>
+        <div style="display:flex; gap:4px; flex:0 0 auto;">
+          <button type="button" onclick="moveItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="위로 이동" aria-label="${idx + 1}번 항목 위로 이동" style="width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:#f8fafc;color:#334155;font-weight:800;font-size:14px;line-height:1;padding:0;${idx === 0 ? 'opacity:.35;' : ''}">▲</button>
+          <button type="button" onclick="moveItem(${idx}, 1)" ${idx === mItems.length - 1 ? 'disabled' : ''} title="아래로 이동" aria-label="${idx + 1}번 항목 아래로 이동" style="width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:#f8fafc;color:#334155;font-weight:800;font-size:14px;line-height:1;padding:0;${idx === mItems.length - 1 ? 'opacity:.35;' : ''}">▼</button>
+          <button class="item-del-btn" onclick="deleteItem(${idx})" title="삭제" aria-label="${idx + 1}번 항목 삭제" style="width:34px;height:34px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;font-size:13px;">✕</button>
         </div>
       </div>
       <input type="text" class="item-spec-input" value="${it.spec || ''}" placeholder="규격 / 내용" onchange="mItems[${idx}].spec=this.value; updateAll();">
