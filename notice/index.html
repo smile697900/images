@@ -328,7 +328,10 @@
       </div>
       <input type="text" id="mAcc1" style="margin-top:6px;" placeholder="계좌1 — 예: ○○은행 000-000000-00000 예금주" autocomplete="off" oninput="onAccInput()">
       <input type="text" id="mAcc2" style="margin-top:6px;" placeholder="계좌2 — 예: ○○은행 0000000000000 예금주" autocomplete="off" oninput="onAccInput()">
-      <div style="font-size:11px; color:var(--muted); margin-top:4px;">입력한 계좌는 이 기기 브라우저에만 저장됩니다.</div>
+      <div style="font-size:11px; color:var(--muted); margin-top:4px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <span>입력한 계좌는 이 기기 브라우저에만 저장됩니다.</span>
+        <button type="button" onclick="restoreDefaultAccounts()" style="flex:0 0 auto; background:transparent; border:1px solid var(--border); color:var(--accent); border-radius:6px; padding:3px 7px; font-size:10px; font-weight:700;">계좌 기본값</button>
+      </div>
       <label class="inline-check" style="margin-top:6px;">
         <input type="checkbox" id="chkNoTaxBusan" checked onchange="render()"> 계산서 미발행은 자동으로 계좌2
       </label>
@@ -362,7 +365,11 @@
   var curMode = 'excl';
   var selectedBank = 'hana';
   var ACC_KEY = 'onestep_notice_accounts_v1';
-  var BANKS = { hana: '', busan: '' };
+  var DEFAULT_BANKS = {
+    hana: '하나은행 429-910017-89604 원스텝서울(주)',
+    busan: '부산은행 1122300078709 여덕구'
+  };
+  var BANKS = { hana: DEFAULT_BANKS.hana, busan: DEFAULT_BANKS.busan };
   var LINE = '━━━━━━━━━━━━━━━━━━━━';
 
   function fmt(n) { return (Number(n) || 0).toLocaleString('ko-KR'); }
@@ -417,9 +424,9 @@
   function loadAccounts() {
     try {
       var d = JSON.parse(localStorage.getItem(ACC_KEY) || '{}') || {};
-      BANKS.hana = d.hana || '';
-      BANKS.busan = d.busan || '';
-    } catch (e) { BANKS.hana = ''; BANKS.busan = ''; }
+      BANKS.hana = (typeof d.hana === 'string' && d.hana.trim()) ? d.hana.trim() : DEFAULT_BANKS.hana;
+      BANKS.busan = (typeof d.busan === 'string' && d.busan.trim()) ? d.busan.trim() : DEFAULT_BANKS.busan;
+    } catch (e) { BANKS.hana = DEFAULT_BANKS.hana; BANKS.busan = DEFAULT_BANKS.busan; }
     var a1 = document.getElementById('mAcc1');
     var a2 = document.getElementById('mAcc2');
     if (a1) a1.value = BANKS.hana;
@@ -429,9 +436,20 @@
   function onAccInput() {
     var a1 = document.getElementById('mAcc1');
     var a2 = document.getElementById('mAcc2');
-    BANKS.hana = a1 ? a1.value.trim() : '';
-    BANKS.busan = a2 ? a2.value.trim() : '';
+    BANKS.hana = (a1 && a1.value.trim()) ? a1.value.trim() : DEFAULT_BANKS.hana;
+    BANKS.busan = (a2 && a2.value.trim()) ? a2.value.trim() : DEFAULT_BANKS.busan;
     try { localStorage.setItem(ACC_KEY, JSON.stringify(BANKS)); } catch (e) {}
+    render();
+  }
+
+  function restoreDefaultAccounts() {
+    BANKS.hana = DEFAULT_BANKS.hana;
+    BANKS.busan = DEFAULT_BANKS.busan;
+    try { localStorage.setItem(ACC_KEY, JSON.stringify(BANKS)); } catch (e) {}
+    var a1 = document.getElementById('mAcc1');
+    var a2 = document.getElementById('mAcc2');
+    if (a1) a1.value = BANKS.hana;
+    if (a2) a2.value = BANKS.busan;
     render();
   }
 
