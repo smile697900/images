@@ -689,7 +689,7 @@
     var q = quoteBlock();
     var head = headerLines();
     var full = [];
-    if (isOn('chkNewTag')) full.push(NEW_TAG);
+    if (isOn('chkNewTag')) { full.push(NEW_TAG); full.push(''); }
     full = full.concat(head);
     full.push('');
     full = full.concat(q.lines);

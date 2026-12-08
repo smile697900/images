@@ -739,7 +739,7 @@
   function buildNotice(mode, amount) {
     var q = quoteLines(mode, amount);
     var full = [];
-    if (isOn('chkNewTag')) full.push(NEW_TAG);
+    if (isOn('chkNewTag')) { full.push(NEW_TAG); full.push(''); }
     full = full.concat(headerLines());
     full.push('');
     full = full.concat(q.lines);
