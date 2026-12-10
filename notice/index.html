@@ -622,7 +622,7 @@
 
   function quoteBlock() {
     var amt = parseAmount();
-    var lines = [LINE, '[견적·입금]', LINE];
+    var lines = ['[견적·입금]', LINE];
     var total = 0;
     var bankText = BANKS[selectedBank] || '계좌 입력 필요';
     var includeTaxNote = true;
@@ -633,6 +633,7 @@
       lines.push('견적 : ' + fmt(amt) + '원 (부가세 별도)');
       lines.push('부가세 : ' + fmt(vat) + '원 (10%)');
       lines.push('총 견적 : ' + fmt(total) + '원 (부가세 포함)');
+      lines.push('');
       $('modeTitle').textContent = '① 부가세 미포함 (별도)';
     } else if (curMode === 'incl') {
       total = amt;
@@ -640,11 +641,13 @@
       lines.push('견적 : ' + fmt(sup) + '원 (부가세 별도)');
       lines.push('부가세 : ' + fmt(total - sup) + '원 (10%)');
       lines.push('총 견적 : ' + fmt(total) + '원 (부가세 포함)');
+      lines.push('');
       $('modeTitle').textContent = '② 부가세 포함';
     } else {
       total = amt;
       lines.push('견적 : ' + fmt(total) + '원 (계산서 미발행)');
       lines.push('총 견적 : ' + fmt(total) + '원');
+      lines.push('');
       if (isOn('chkNoTaxBusan')) bankText = BANKS.busan || '계좌 입력 필요';
       includeTaxNote = false;
       $('modeTitle').textContent = '③ 계산서 미발행';
@@ -658,6 +661,7 @@
     lines.push('중도금 2차 30% : ' + fmt(sp.mid2) + '원 (시공일 지정)');
     lines.push('잔금 10% : ' + fmt(sp.bal) + '원 (시공 완료 당일 지급)');
     lines.push('');
+    lines.push(LINE);
     lines.push('[입금 계좌]');
     lines.push(bankText);
 
@@ -692,6 +696,7 @@
     if (isOn('chkNewTag')) { full.push(NEW_TAG); full.push(''); }
     full = full.concat(head);
     full.push('');
+    full.push(LINE);
     full = full.concat(q.lines);
     full.push('');
     full = full.concat(footerLines(q.includeTaxNote));
