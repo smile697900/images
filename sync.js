@@ -577,7 +577,7 @@
       return {
         configured: isReady(),
         mode: cfg.mode,
-        paused: cfg.mode === 'off' && !!(cfg.token || cfg.owner || cfg.repo),   // 설정은 남아 있고 동기화만 멈춘 상태
+        paused: cfg.mode === 'off' && !!cfg.token,   // 설정(토큰)은 남아 있고 동기화만 멈춘 상태
         lastMode: cfg.lastMode || '',
         target: cfg.mode === 'repo' ? (cfg.owner + '/' + cfg.repo + '/' + cfg.path + (cfg.branch ? '@' + cfg.branch : ''))
               : cfg.mode === 'gist' ? ('비밀 Gist ' + (cfg.gistId || '(첫 저장 때 자동 생성)')) : '—',

@@ -5022,6 +5022,13 @@
       return !!(folderAutoSave.supported && folderAutoSave.connected);
     }
 
+    // GitHub Pages 같은 외부 호스팅에는 실행.bat 의 로컬 서버(/api/ping·/api/info)가 있을 수 없습니다.
+    // 그런 곳에서는 찌어보지 않아 쓸데없는 404 요청과 콘솔 오류가 생기지 않습니다.
+    function folderServerImpossible() {
+      const h = String(location.hostname || '');
+      return /(^|\.)github\.io$/.test(h);
+    }
+
     function folderFetchJson(url, opts, timeoutMs) {
       return new Promise(function(resolve, reject) {
         let done = false;
@@ -5060,6 +5067,11 @@
         return null;
       }
       let ping = null;
+      if (folderServerImpossible()) {
+        setFolderBadge('warn', '🟡 단독 모드 — 실행.bat으로 열면 폴더 자동저장',
+          '웹 주소로 열었습니다. 브라우저 저장소와 클라우드 동기화로 저장됩니다.');
+        return null;
+      }
       try { ping = await folderFetchJson('/api/ping', { cache: 'no-store' }, 3500); } catch (e) { ping = null; }
       if (!ping || !ping.ok) {
         setFolderBadge('warn', '🟡 단독 모드 — 실행.bat으로 열면 폴더 자동저장',
@@ -5358,7 +5370,7 @@
 
     /* ---------------- 폰 접속 주소 (실행.bat 서버) ---------------- */
     async function loadServerInfo() {
-      if (!folderAutoSave.supported) return null;
+      if (!folderAutoSave.supported || folderServerImpossible()) return null;
       try {
         const info = await folderFetchJson('/api/info', { cache: 'no-store' }, 4000);
         if (info && info.ok) serverInfo = info;

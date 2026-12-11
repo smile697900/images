@@ -131,6 +131,8 @@
     ok(c10.mode === 'off' && c10.token === 'secret_token', '연결 해제해도 토큰은 남고 mode만 off', c10);
     ok(c10.owner === 'o' && c10.repo === 'r' && c10.path === 'board.json', '아이디·저장소·파일경로도 그대로 유지', c10);
     ok(re.info().paused === true && re.info().lastMode === 'repo', '일시 정지 상태·직전 방식(repo)을 기억', re.info());
+    var fresh = OnestepSync.create({ storage: memoryStorage(), fetch: gh.fetch });
+    ok(fresh.info().paused === false && fresh.isReady() === false, '한 번도 설정하지 않은 기기는 일시정지가 아니라 꺼짐', fresh.info().paused);
     ok((await re.pull({ localRev: 0 })).reason === 'not-configured', '일시 정지 중에는 서버 확인도 하지 않음');
     var re2 = OnestepSync.create({ storage: st, fetch: gh.fetch });
     ok(re2.getConfig().token === 'secret_token' && re2.isReady() === false, '브라우저를 다시 열어도 일시 정지 상태 유지');
