@@ -378,9 +378,9 @@
         + '      연결 해제 시 토큰·저장소 설정은 유지되고 실시간 동기화만 멈춥니다. 다시 연결하려면 [🔗 연결하고 저장]을 누르세요.'
         + '    </div>'
         + '  </div>'
-        + '  <div class="modal-footer">'
-        + '    <span style="font-size:0.72rem; color:#94a3b8;">수정하면 약 2초 뒤 자동으로 1회 올라갑니다. 평소 대기 중에는 서버를 확인하지 않고, 탭으로 돌아올 때만 최신 내용을 확인합니다.</span>'
-        + '    <button type="button" id="btnCloseCloud2">닫기</button>'
+        + '  <div class="modal-footer" style="gap:10px;">'
+        + '    <span style="font-size:0.72rem; color:#94a3b8; flex:1 1 auto; min-width:0; line-height:1.45;">수정하면 약 2초 뒤 자동으로 1회 올라갑니다. 평소 대기 중에는 서버를 확인하지 않고, 탭으로 돌아올 때만 최신 내용을 확인합니다.</span>'
+        + '    <button type="button" id="btnCloseCloud2" style="flex:0 0 auto; white-space:nowrap;">닫기</button>'
         + '  </div>'
         + '</div>';
       document.body.appendChild(wrap);
