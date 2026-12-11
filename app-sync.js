@@ -1,8 +1,9 @@
 /* =============================================================================
    app-sync.js — 원스텝 워크플로우 보드에 "PC ↔ 폰 자동 동기화"를 붙이는 어댑터
    -----------------------------------------------------------------------------
-   · 원본 보드 코드는 건드리지 않고, saveData() 를 감싸서 자동으로 올리고
-     6초마다 새 기록을 확인해 내려받습니다.
+   · 원본 보드 코드는 건드리지 않고, saveData() 를 감싸서 수정할 때만 1회 올립니다.
+   · 평소 대기 중에는 타이머도, 주기적 확인도 돌지 않습니다(부하 0).
+     서버 확인은 ① 페이지를 처음 열 때 ② 탭으로 돌아올 때(최소 1회)만 합니다.
    · 저장 위치: GitHub 비공개 저장소의 board.json  또는  비밀 Gist
    · 토큰은 이 기기의 localStorage 에만 저장되며 외부로 전송되지 않습니다
      (api.github.com 외에는 어떤 서버도 거치지 않습니다).
@@ -13,9 +14,10 @@
   if (typeof window === 'undefined') return;
   if (!window.OnestepSync) { console.warn('[cloud] sync.js 가 먼저 로드되어야 합니다.'); return; }
 
-  var POLL_MS = 6000;
-  var PUSH_DEBOUNCE_MS = 1200;
-  var VERSION = '1.2';
+  // 자동 확인 주기는 두지 않습니다(6초 폴링 제거).
+  var PUSH_DEBOUNCE_MS = 2000;      // 카드를 고치고 손을 뗀 뒤 2초 조용하면 1회 업로드
+  var FOCUS_PULL_GAP_MS = 30000;    // 탭을 빠르게 오갈 때 같은 확인이 반복되지 않도록 하는 최소 간격
+  var VERSION = '1.3';
 
   var store = {
     getItem: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -31,6 +33,7 @@
     lastPushedHash: null,
     warnedEmptyRev: null,
     autoTimer: null,
+    lastCheckAt: 0,
     lastResult: '',
     installing: false
   };
@@ -101,8 +104,11 @@
     var info = sync.info();
     var txt, color, title;
     if (kind === 'off' || !info.configured) {
-      txt = '☁️ 동기화 꺼짐'; color = '#94a3b8';
-      title = '클릭하면 PC·폰 자동 동기화를 켤 수 있습니다';
+      txt = info.paused ? '⏸ 동기화 일시정지' : '☁️ 동기화 꺼짐';
+      color = info.paused ? '#fbbf24' : '#94a3b8';
+      title = info.paused
+        ? '동기화가 일시 정지되어 있습니다. 토큰·저장소 설정은 남아 있어 [연결하고 저장]으로 바로 다시 켤 수 있습니다'
+        : '클릭하면 PC·폰 자동 동기화를 켤 수 있습니다';
     } else if (kind === 'saving' || info.busy) {
       txt = '☁️ 올리는 중…'; color = '#38bdf8'; title = 'GitHub에 저장 중입니다';
     } else if (kind === 'error') {
@@ -173,6 +179,7 @@
     var b = board();
     if (!b) return Promise.resolve(null);
     if (force !== true && (S.pushing || S.pushTimer)) return Promise.resolve(null);
+    S.lastCheckAt = Date.now();
     return sync.pull({ localRev: revOf(b), force: !!force }).then(function (out) {
       renderStatus();
       if (!out) return out;
@@ -284,19 +291,21 @@
       };
     } catch (e) {}
 
-    // 3) 주기적 확인 + 탭 복귀/포커스 시 즉시 확인
-    if (S.autoTimer) clearInterval(S.autoTimer);
-    S.autoTimer = setInterval(function () {
-      if (document.visibilityState === 'visible') pullNow(false);
-    }, POLL_MS);
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') pullNow(false);
-    });
-    window.addEventListener('focus', function () { pullNow(false); });
-    window.addEventListener('online', function () { toast('☁️ 인터넷 연결됨 — 동기화 재개'); pullNow(false); });
+    // 3) 서버 확인은 '처음 열 때'와 '탭으로 돌아올 때'만 — 평소 대기 중에는 타이머·요청이 없습니다.
+    if (S.autoTimer) { clearInterval(S.autoTimer); S.autoTimer = null; }
+    function pullOnReturn() {
+      if (document.visibilityState !== 'visible') return;
+      if (!sync.isReady()) return;
+      if (S.pushing || S.pushTimer) return;                       // 방금 고친 내용을 올리는 중이면 기다립니다
+      if (Date.now() - S.lastCheckAt < FOCUS_PULL_GAP_MS) return;  // 탭을 빠르게 오갈 때 반복 확인 방지
+      pullNow(false);
+    }
+    document.addEventListener('visibilitychange', pullOnReturn);
+    window.addEventListener('focus', pullOnReturn);
+    window.addEventListener('online', function () { toast('☁️ 인터넷 연결됨 — 동기화 재개'); S.lastCheckAt = 0; pullOnReturn(); });
     window.addEventListener('offline', function () { updateBadge('error', '오프라인'); });
 
-    // 4) 시작 시: 원격이 더 최신이면 이 기기 데이터가 올라가지 않도록 먼저 내려받기 확인
+    // 4) 시작 시: 원격이 더 최신이면 이 기기 데이터가 올라가지 않도록 먼저 내려받기 확인(1회)
     setTimeout(function () {
       updateBadge(sync.isReady() ? 'ok' : 'off');
       if (sync.isReady()) pullNow(false);
@@ -363,11 +372,14 @@
         + '      <button type="button" class="btn-secondary" id="btnCloudPull">⬇ 지금 내려받기</button>'
         + '      <button type="button" class="btn-secondary" id="btnCloudCode" style="border-color:#a78bfa;color:#ddd6fe;">⚙️ 설정 코드 복사</button>'
         + '      <button type="button" class="btn-secondary" id="btnCloudCodeIn" style="border-color:#a78bfa;color:#ddd6fe;">⚙️ 설정 코드 붙여넣기</button>'
-        + '      <button type="button" class="btn-secondary" id="btnCloudOff" style="border-color:#ef4444;color:#fca5a5;">연결 해제</button>'
+        + '      <button type="button" class="btn-secondary" id="btnCloudOff" style="border-color:#ef4444;color:#fca5a5;">⏸ 동기화 중지</button>'
+        + '    </div>'
+        + '    <div id="cloudPauseNote" style="font-size:0.72rem; color:#94a3b8; line-height:1.5;">'
+        + '      연결 해제 시 토큰·저장소 설정은 유지되고 실시간 동기화만 멈춥니다. 다시 연결하려면 [🔗 연결하고 저장]을 누르세요.'
         + '    </div>'
         + '  </div>'
         + '  <div class="modal-footer">'
-        + '    <span style="font-size:0.72rem; color:#94a3b8;">편집하면 약 1~2초 뒤 자동으로 올라가고, 다른 기기에서는 6초 안에 반영됩니다.</span>'
+        + '    <span style="font-size:0.72rem; color:#94a3b8;">수정하면 약 2초 뒤 자동으로 1회 올라갑니다. 평소 대기 중에는 서버를 확인하지 않고, 탭으로 돌아올 때만 최신 내용을 확인합니다.</span>'
         + '    <button type="button" id="btnCloseCloud2">닫기</button>'
         + '  </div>'
         + '</div>';
@@ -390,7 +402,8 @@
 
     fill: function () {
       var c = sync.getConfig();
-      el('cloudMode').value = sync.isReady() ? c.mode : (c.mode === 'off' ? 'off' : c.mode);
+      var shown = (c.mode === 'off' && (c.lastMode === 'repo' || c.lastMode === 'gist')) ? c.lastMode : c.mode;
+      el('cloudMode').value = sync.isReady() ? c.mode : (shown === 'repo' || shown === 'gist' ? shown : 'off');
       el('cloudToken').value = c.token || '';
       el('cloudOwner').value = c.owner || '';
       el('cloudRepo').value = c.repo || '';
@@ -416,6 +429,13 @@
           + '첫 저장 때 <b>비밀 Gist</b>가 자동으로 만들어집니다. (사진이 많아 1MB를 넘으면 저장소 방식을 쓰세요)';
       } else {
         help.innerHTML = '동기화를 끄면 이 브라우저에만 저장됩니다. 백업은 [💾 백업/복원]에서 받을 수 있습니다.';
+      }
+      var note = el('cloudPauseNote');
+      if (note) {
+        var info = sync.info();
+        note.innerHTML = info.paused
+          ? '<span style="color:#fbbf24;">⏸ 지금은 일시 정지 상태입니다.</span> 토큰·저장소 설정은 그대로 남아 있으니 [🔗 연결하고 저장]만 누르면 다시 켜집니다.'
+          : '연결 해제 시 토큰·저장소 설정은 유지되고 실시간 동기화만 멈춥니다. 다시 연결하려면 [🔗 연결하고 저장]을 누르세요.';
       }
     },
 
@@ -521,7 +541,7 @@
       if (!c.token || !sync.isReady()) { setStatus('먼저 연결해 주세요.', 'err'); return; }
       var code = '';
       try {
-        var pack = { mode: c.mode, token: c.token, owner: c.owner, repo: c.repo, path: c.path, branch: c.branch, gistId: c.gistId, apiBase: c.apiBase, banks: banks };
+        var pack = { mode: (c.mode === 'off' && c.lastMode) ? c.lastMode : c.mode, token: c.token, owner: c.owner, repo: c.repo, path: c.path, branch: c.branch, gistId: c.gistId, apiBase: c.apiBase, banks: banks };
         code = btoa(unescape(encodeURIComponent(JSON.stringify(pack))));
       } catch (e) { setStatus('설정 코드를 만들지 못했습니다.', 'err'); return; }
       var done = function () { setStatus('✅ 설정 코드를 복사했습니다.<br>다른 기기에서 <b>[⚙️ 설정 코드 붙여넣기]</b>를 눌러 붙여넣으면 10초 만에 연결됩니다.<br><span style="color:#fbbf24;">이 코드에는 토큰이 들어 있으니 아무에게나 보내지 마세요.</span>', 'ok'); };
@@ -548,11 +568,13 @@
     },
 
     disconnect: function () {
-      if (!window.confirm('이 기기에서 동기화 연결을 해제할까요? (저장된 토큰이 이 기기에서 삭제됩니다)')) return;
+      if (!window.confirm('동기화를 잠시 멈출까요?\n\n토큰·아이디·저장소 설정은 그대로 남고, 실시간 동기화만 멈춥니다.\n다시 연결하려면 [🔗 연결하고 저장]을 누르면 됩니다.')) return;
       sync.forget();
+      if (S.pushTimer) { clearTimeout(S.pushTimer); S.pushTimer = null; }
+      if (UI.built) UI.fill();
       updateBadge('off');
       renderStatus();
-      setStatus('동기화 연결을 해제했습니다. 이 기기 데이터는 그대로 남아 있습니다.', 'info');
+      setStatus('⏸ 동기화를 멈췄습니다. 토큰·저장소 설정은 그대로 남아 있어 [🔗 연결하고 저장]만 누르면 다시 켜집니다.', 'info');
     }
   };
 
@@ -569,6 +591,10 @@
     if (!box) return;
     var rows = [];
     if (!info.configured) {
+      if (info.paused) {
+        setStatus('⏸ 동기화가 일시 정지되어 있습니다. 토큰·저장소 설정은 그대로 남아 있고, [🔗 연결하고 저장]을 누르면 바로 다시 켜집니다.', 'info');
+        return;
+      }
       if (!box.innerHTML || /확인 중/.test(box.textContent)) {
         setStatus('아직 동기화가 꺼져 있습니다. 아래에서 방식을 고르고 토큰을 넣으면 켜집니다.', 'info');
       }

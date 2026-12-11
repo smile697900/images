@@ -8,6 +8,7 @@
    · Node 테스트에서도 쓸 수 있도록 의존성 주입식(UMD)으로 작성했습니다.
    · v1.2: 1MB를 넘는 보드(사진 포함)도 오가도록 저장소 모드를 Git Data API 방식으로 바꿨습니다.
            올리기 = blob → tree → commit → ref,  내리기 = contents API가 본문을 안 주면 blob API로 조회.
+   · v1.3: 연결 해제(forget)는 토큰·저장소 설정을 지우지 않고 mode만 'off'로 두는 일시 정지입니다.
    ========================================================================== */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -75,6 +76,7 @@
       c = c || {};
       return {
         mode: c.mode || 'off',                                     // 'off' | 'repo' | 'gist'
+        lastMode: c.lastMode || '',                                // 일시 정지 직전 방식(재연결 때 그대로 복원)
         token: c.token || '',
         owner: c.owner || DEFAULT_REPO.owner,
         repo: c.repo || DEFAULT_REPO.repo,
@@ -386,6 +388,7 @@
       patch = patch || {};
       for (var k in patch) if (patch[k] !== undefined) cfg[k] = patch[k];
       cfg.mode = cfg.mode === 'repo' || cfg.mode === 'gist' ? cfg.mode : 'off';
+      if (cfg.mode !== 'off') cfg.lastMode = '';          // 다시 켜졌으니 정지 전 방식 기억은 지웁니다
       cfg.apiBase = String(cfg.apiBase || API_FALLBACK).replace(/\/+$/, '');
       if (cfg.path) cfg.path = String(cfg.path).replace(/^\/+/, '');
       persistCfg();
@@ -397,11 +400,15 @@
       if (cfg.mode === 'repo') return !!(cfg.owner && cfg.repo && cfg.path);
       return true; // gist는 첫 저장 때 자동 생성
     }
+    // 연결 해제 = 동기화 일시 정지.
+    // 토큰·아이디·저장소·파일경로·브랜치는 그대로 두고 mode 만 'off' 로 바꿉니다.
+    // (다시 켤 때 [🔗 연결하고 저장]만 누르면 되고, 토큰을 다시 붙여넣을 필요가 없습니다)
     function forget() {
-      cfg = loadCfg();
-      cfg.mode = 'off'; cfg.token = '';
+      if (cfg.mode === 'repo' || cfg.mode === 'gist') cfg.lastMode = cfg.mode;
+      cfg.mode = 'off';
       persistCfg();
       state.sha = null; state.etag = null; state.remoteRev = null; state.defaultBranch = null; state.commitSha = null;
+      return getConfig();
     }
 
     function test() {
@@ -570,6 +577,8 @@
       return {
         configured: isReady(),
         mode: cfg.mode,
+        paused: cfg.mode === 'off' && !!(cfg.token || cfg.owner || cfg.repo),   // 설정은 남아 있고 동기화만 멈춘 상태
+        lastMode: cfg.lastMode || '',
         target: cfg.mode === 'repo' ? (cfg.owner + '/' + cfg.repo + '/' + cfg.path + (cfg.branch ? '@' + cfg.branch : ''))
               : cfg.mode === 'gist' ? ('비밀 Gist ' + (cfg.gistId || '(첫 저장 때 자동 생성)')) : '—',
         device: device,

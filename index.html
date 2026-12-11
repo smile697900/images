@@ -3133,6 +3133,63 @@
       });
     }
 
+    /* ---------------- 사진 자동 압축 (긴 변 1280px · JPEG 0.80) ----------------
+       카드 사진·캡처 사진 모두 이 함수를 거칩니다.
+       · 긴 변이 1280px을 넘으면 1280px로 줄입니다(작은 사진을 늘리지는 않습니다).
+       · 투명 PNG는 흰 배경으로 합성해 JPEG로 저장합니다(빈 곳이 검게 나오지 않게).
+       · 이미 작고 가벼운 사진(긴 변 800px 이하 + 250KB 이하)은 다시 그리지 않고 원본을 씁니다.
+       · 다시 그린 결과가 원본보다 커지면 원본을 씁니다. 움직이는 GIF·SVG는 건드리지 않습니다. */
+    const IMG_MAX_DIM = 1280;
+    const IMG_JPEG_QUALITY = 0.80;
+    const IMG_KEEP_DIM = 800;
+    const IMG_KEEP_BYTES = 250 * 1024;
+
+    function loadImageFromDataUrl(dataUrl) {
+      return new Promise(function(resolve, reject) {
+        const img = new Image();
+        img.onload = function() { resolve(img); };
+        img.onerror = function() { reject(new Error('이미지를 읽을 수 없습니다')); };
+        img.src = dataUrl;
+      });
+    }
+
+    async function compressImageDataUrl(dataUrl, fileSize) {
+      if (!/^data:image\//i.test(dataUrl)) return dataUrl;
+      if (/^data:image\/(gif|svg)/i.test(dataUrl)) return dataUrl;   // 움직이는 GIF·벡터는 그대로
+      const img = await loadImageFromDataUrl(dataUrl);
+      const w0 = img.naturalWidth || img.width;
+      const h0 = img.naturalHeight || img.height;
+      if (!w0 || !h0) return dataUrl;
+      const longSide = Math.max(w0, h0);
+      const small = longSide <= IMG_KEEP_DIM && (!fileSize || fileSize <= IMG_KEEP_BYTES);
+      if (small) return dataUrl;                                      // 작은 사진은 과하게 키우지 않음
+      let w = w0, h = h0;
+      if (longSide > IMG_MAX_DIM) {
+        const r = IMG_MAX_DIM / longSide;
+        w = Math.max(1, Math.round(w0 * r));
+        h = Math.max(1, Math.round(h0 * r));
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';                                      // 투명 배경 → 흰색 합성
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const out = canvas.toDataURL('image/jpeg', IMG_JPEG_QUALITY);
+      if (!out || out.length >= dataUrl.length) return dataUrl;        // 오히려 커지면 원본 사용
+      return out;
+    }
+
+    async function compressImageFile(file) {
+      const dataUrl = await readFileAsDataUrl(file);
+      try {
+        return await compressImageDataUrl(dataUrl, file.size);
+      } catch (e) {
+        return dataUrl;
+      }
+    }
+
     /* ---------------- IndexedDB (큰 저장소) ---------------- */
     let __idbPromise = null;
     function idbOpen() {
@@ -3853,43 +3910,22 @@
       if (!f.storedInline) { try { await idbDelete('files', f.id); } catch (e) {} }
     }
 
-    /* ---------------- 사진 첨부 (기존 기능 유지) ---------------- */
-    function addImageFiles(files) {
-      return new Promise(function(resolve) {
-        const list = Array.from(files || []).filter(function(f) { return /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|bmp)$/i.test(f.name || ''); });
-        if (!list.length) { resolve(0); return; }
-        let loaded = 0;
-        list.forEach(function(file) {
-          const reader = new FileReader();
-          reader.onload = function(e) {
-            const img = new Image();
-            img.onload = function() {
-              const maxDim = 1000;
-              let w = img.width, h = img.height;
-              if (w > maxDim || h > maxDim) {
-                if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
-                else { w = Math.round(w * (maxDim / h)); h = maxDim; }
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = w; canvas.height = h;
-              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-              const compressed = canvas.toDataURL('image/jpeg', 0.82);
-              const isFirst = currentCardImages.length === 0;
-              currentCardImages.push({
-                id: 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                dataUrl: compressed,
-                isPrimary: isFirst
-              });
-              loaded++;
-              if (loaded === list.length) resolve(loaded);
-            };
-            img.onerror = function() { loaded++; if (loaded === list.length) resolve(loaded); };
-            img.src = e.target.result;
-          };
-          reader.onerror = function() { loaded++; if (loaded === list.length) resolve(loaded); };
-          reader.readAsDataURL(file);
-        });
-      });
+    /* ---------------- 사진 첨부 (긴 변 1280px · JPEG 0.80으로 자동 압축해 저장) ---------------- */
+    async function addImageFiles(files) {
+      const list = Array.from(files || []).filter(function(f) { return /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|bmp)$/i.test(f.name || ''); });
+      if (!list.length) return 0;
+      for (let i = 0; i < list.length; i++) {
+        try {
+          const compressed = await compressImageFile(list[i]);
+          const isFirst = currentCardImages.length === 0;
+          currentCardImages.push({
+            id: 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            dataUrl: compressed,
+            isPrimary: isFirst
+          });
+        } catch (e) {}
+      }
+      return list.length;
     }
 
     /* ---------------- 글자 뽑기 (실제 OCR: Tesseract.js) ---------------- */
@@ -3959,7 +3995,8 @@
         const isImg = /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(f.name || '');
         if (isImg) {
           try {
-            const dataUrl = await readFileAsDataUrl(f);
+            // ⬇ 붙여넣기·드래그·카메라 사진도 카드에 들어가기 전에 긴 변 1280px · JPEG 0.80으로 줄입니다.
+            const dataUrl = await compressImageFile(f);
             __captureImages.push({ file: f, dataUrl: dataUrl });
           } catch (e) {}
         } else {
@@ -4362,7 +4399,16 @@
 
       // 캡처 사진·파일을 카드 첨부로
       if (images.length) {
-        await addImageFiles(images.map(function(it) { return it.file; }));
+        // 캡처 단계에서 이미 긴 변 1280px · JPEG 0.80으로 줄여 둔 사진을 그대로 넣습니다(두 번 압축하지 않음).
+        images.forEach(function(it) {
+          if (!it || !it.dataUrl) return;
+          const isFirst = currentCardImages.length === 0;
+          currentCardImages.push({
+            id: 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            dataUrl: it.dataUrl,
+            isPrimary: isFirst
+          });
+        });
         renderModalImagesGrid();
       }
       for (let i = 0; i < files.length; i++) {
@@ -7671,7 +7717,7 @@ function openResetModal() {
 
 <!-- ===== 클라우드 동기화 (PC ↔ 폰) : GitHub 비공개 저장소 / 비밀 Gist ===== -->
 <!-- v1.2 (2026-12-11): 1MB 넘는 보드(사진 포함)도 올리고 내려받기 — Git Data API 방식 -->
-<script src="sync.js?v=v1.2b-20261211"></script>
-<script src="app-sync.js?v=v1.2b-20261211"></script>
+<script src="sync.js?v=v1.3-20261211"></script>
+<script src="app-sync.js?v=v1.3-20261211"></script>
 </body>
 </html>

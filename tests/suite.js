@@ -119,14 +119,27 @@
     var pr3 = await s3.push(board([{ id: 'z' }], '2026-11-26T06:00:00.000Z'), { savedAt: '2026-11-26T06:00:00.000Z', localRev: 0 });
     ok(pr3.ok === false && /찾을 수 없습니다/.test(pr3.error || ''), '업로드 실패 사유를 한국어로 안내', pr3.error);
 
-    log('[10] 설정 저장/복원, 연결 해제');
+    log('[10] 설정 저장/복원, 연결 해제(일시 정지)');
     var st = memoryStorage();
     var s4 = OnestepSync.create({ storage: st, fetch: gh.fetch });
     s4.configure({ mode: 'repo', token: 'secret_token', owner: 'o', repo: 'r', path: 'board.json' });
     var re = OnestepSync.create({ storage: st, fetch: gh.fetch });
     eq(re.getConfig().token, 'secret_token', '새로 열어도 설정이 기기에 남아 있음');
     re.forget();
-    ok(re.isReady() === false && re.getConfig().token === '', '연결 해제 시 토큰 삭제');
+    ok(re.isReady() === false, '연결 해제하면 동기화가 멈춤');
+    var c10 = re.getConfig();
+    ok(c10.mode === 'off' && c10.token === 'secret_token', '연결 해제해도 토큰은 남고 mode만 off', c10);
+    ok(c10.owner === 'o' && c10.repo === 'r' && c10.path === 'board.json', '아이디·저장소·파일경로도 그대로 유지', c10);
+    ok(re.info().paused === true && re.info().lastMode === 'repo', '일시 정지 상태·직전 방식(repo)을 기억', re.info());
+    ok((await re.pull({ localRev: 0 })).reason === 'not-configured', '일시 정지 중에는 서버 확인도 하지 않음');
+    var re2 = OnestepSync.create({ storage: st, fetch: gh.fetch });
+    ok(re2.getConfig().token === 'secret_token' && re2.isReady() === false, '브라우저를 다시 열어도 일시 정지 상태 유지');
+    var gh10 = makeMockGitHub();
+    var R10 = OnestepSync.create({ storage: st, fetch: gh10.fetch });
+    R10.configure({ mode: 'repo', owner: 'smile697900', repo: 'onestep-workflow-data', path: 'board.json' });
+    ok(R10.isReady() === true && R10.getConfig().token === 'secret_token', '[연결하고 저장]만 누르면 토큰 재입력 없이 다시 켜짐');
+    var p10 = await R10.push(board([{ id: 'q1', clientName: '재연결' }], '2026-11-26T06:30:00.000Z'), { savedAt: '2026-11-26T06:30:00.000Z', localRev: 0 });
+    ok(p10.ok === true && p10.rev === 1, '재연결 뒤 업로드가 다시 동작(rev 1)', p10.reason || p10.error);
 
     log('[11] 원격 파일이 봉투 없이 보드 데이터만 있어도 읽기');
     gh.files.set('plain.json', {

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>보드 자동 동기화 어댑터 테스트 (폴링 없음 · 일시 중지)</title>
+  <style>
+    body { background: #0f172a; color: #e2e8f0; font-family: -apple-system, "Noto Sans KR", sans-serif; padding: 18px; }
+    h1 { font-size: 1rem; margin-bottom: 8px; }
+    #summary { font-weight: 700; margin-bottom: 10px; }
+    pre { background: #111827; border: 1px solid #334155; border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
+    #cloudBadge { display: inline-block; padding: 4px 10px; border: 1px solid #334155; border-radius: 999px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>보드 자동 동기화 어댑터 테스트 — 6초 폴링 제거 · 연결 해제 시 설정 유지</h1>
+  <div id="summary">실행 중…</div>
+  <div><span id="cloudBadge">☁️</span></div>
+  <pre id="result">…</pre>
+
+  <script src="../sync.js"></script>
+  <script>
+    /* ---------- 1) 목 GitHub 서버: 요청을 세어 두고 응답을 흉내냅니다 ---------- */
+    var GH = { calls: [], text: '', rev: 3, fileSha: 'filesha1' };
+    GH.text = JSON.stringify({
+      app: 'onestep-workflow-board', v: 1, rev: 3,
+      savedAt: '2026-12-11T10:00:00.000Z', deviceId: 'dev-pc', deviceName: 'PC(윈도우)',
+      data: { columns: [{ id: 'col-1', title: '접수' }], cards: [{ id: 'srv-1', clientName: '서버고객' }], archive: [], savedAt: '2026-12-11T10:00:00.000Z' }
+    });
+    function b64utf8(s) {
+      var bytes = new TextEncoder().encode(s), bin = '';
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+    function res(obj, status) {
+      return Promise.resolve(new Response(JSON.stringify(obj), {
+        status: status || 200,
+        headers: { 'Content-Type': 'application/json', 'Date': new Date().toUTCString(), 'ETag': '"e1"' }
+      }));
+    }
+    window.fetch = function (url, init) {
+      var u = String(url), method = (init && init.method) || 'GET';
+      GH.calls.push({ url: u, method: method, at: Date.now() });
+      if (/\/user$/.test(u)) return res({ login: 'smile697900' });
+      if (/\/repos\/[^/]+\/[^/]+$/.test(u)) return res({ name: 'onestep-workflow-data', private: true, default_branch: 'main', permissions: { push: true } });
+      if (u.indexOf('/contents/') >= 0 && method === 'GET') {
+        return res({ name: 'board.json', sha: GH.fileSha, size: GH.text.length, content: b64utf8(GH.text), encoding: 'base64' });
+      }
+      if (/\/git\/ref\/heads\//.test(u)) return res({ object: { sha: 'commit0' } });
+      if (/\/git\/commits\/commit0$/.test(u)) return res({ tree: { sha: 'tree0' } });
+      if (/\/git\/blobs$/.test(u)) { GH.pushed = true; return res({ sha: 'blob1' }); }
+      if (/\/git\/trees$/.test(u)) return res({ sha: 'tree1' });
+      if (/\/git\/commits$/.test(u)) return res({ sha: 'commit1' });
+      if (/\/git\/refs\/heads\//.test(u) && method === 'PATCH') return res({ object: { sha: 'commit1' } });
+      return res({ message: 'not mocked: ' + method + ' ' + u }, 404);
+    };
+    function countCalls(re) { return GH.calls.filter(function (c) { return re.test(c.url.split('?')[0]); }).length; }
+    function contentsGets() { return GH.calls.filter(function (c) { return c.method === 'GET' && /\/contents\//.test(c.url); }).length; }
+    function blobPosts() { return GH.calls.filter(function (c) { return c.method === 'POST' && /\/git\/blobs$/.test(c.url); }).length; }
+
+    /* ---------- 2) 보드 앱 환경(최소 골격) + 저장된 동기화 설정 ---------- */
+    localStorage.setItem('onestep_sync_cfg_v1', JSON.stringify({
+      mode: 'repo', token: 'tok_test', owner: 'smile697900', repo: 'onestep-workflow-data', path: 'board.json', branch: ''
+    }));
+    var boardData = {
+      columns: [{ id: 'col-1', title: '접수' }],
+      cards: [],
+      archive: [],
+      savedAt: '2026-12-11T09:00:00.000Z',
+      _syncRev: 2
+    };
+    var DEFAULT_DATA_EMPTY = { columns: [{ id: 'col-1', title: '접수' }], cards: [], archive: [] };
+    var DEPOSIT_BANKS = { hana: '', busan: '' };
+    var saveCount = 0;
+    function saveData() { saveCount++; boardData.savedAt = new Date().toISOString(); }
+    function showToast() {}
+    function renderBoard() {}
+    function writeAutoSnapshot() {}
+    function updateSaveStatus() {}
+    function updateStorageIndicator() {}
+    function refreshBadgeTexts() {}
+    function idbPut() { return Promise.resolve(); }
+    window.confirm = function () { return true; };
+  </script>
+  <script src="../app-sync.js"></script>
+  <script>
+    /* ---------- 3) 검사 ---------- */
+    var pass = 0, fail = 0, lines = [];
+    function log(s) { lines.push(s); }
+    function ok(cond, name, detail) {
+      if (cond) { pass++; log('  ✅ ' + name); }
+      else { fail++; log('  ❌ ' + name + (detail !== undefined ? '  → ' + JSON.stringify(detail) : '')); }
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function report() {
+      var out = lines.join('\n');
+      document.getElementById('result').textContent = out + '\n\n──────────────────────────────\n통과 ' + pass + ' · 실패 ' + fail;
+      var s = document.getElementById('summary');
+      s.textContent = fail === 0 ? ('✅ 전체 통과 ' + pass + '건') : ('❌ 실패 ' + fail + '건 / 통과 ' + pass + '건');
+      s.style.color = fail === 0 ? '#22c55e' : '#ef4444';
+      window.__TEST_RESULT__ = { pass: pass, fail: fail, lines: lines };
+    }
+    function summarizeCalls() {
+      return GH.calls.map(function (c) { return c.method + ' ' + c.url.replace('https://api.github.com', '').split('?')[0]; });
+    }
+
+    async function run() {
+      var sync = window.OnestepCloud.sync;
+      var UI = window.OnestepCloud.UI;
+
+      log('[1] 처음 열 때 1회만 서버 확인');
+      await wait(2000);
+      ok(contentsGets() === 1, '페이지를 열면 서버 확인 1회', { contentsGets: contentsGets(), calls: summarizeCalls() });
+      ok(boardData.cards.length === 1 && boardData.cards[0].clientName === '서버고객', '서버 기록(카드 1건)을 받아 화면에 반영');
+
+      log('[2] 대기 중에는 폴링하지 않음 (예전에는 6초마다 확인)');
+      var before = GH.calls.length;
+      await wait(8500);
+      ok(GH.calls.length === before, '8.5초 동안 추가 요청 0건', { added: GH.calls.length - before, calls: summarizeCalls().slice(before) });
+
+      log('[3] 카드를 고치면 2초 디바운스 뒤 1회만 업로드');
+      boardData.cards.push({ id: 'new-1', clientName: '새 고객' });
+      saveData();
+      saveData();
+      saveData();                                  // 연속 저장은 한 번으로 합쳐져야 합니다
+      ok(blobPosts() === 0, '저장 직후에는 아직 올리지 않음(디바운스)');
+      await wait(2600);
+      ok(blobPosts() === 1, '2.6초 뒤 업로드 1회(연속 저장 3번 → 요청 1번)', { blobPosts: blobPosts(), calls: summarizeCalls() });
+      ok(saveCount === 3, 'saveData 는 원래대로 동작(3회)', saveCount);
+
+      log('[4] 업로드 뒤에도 대기 중 폴링 없음');
+      var afterPush = GH.calls.length;
+      await wait(5000);
+      ok(GH.calls.length === afterPush, '5초 동안 추가 요청 0건', { added: GH.calls.length - afterPush });
+
+      log('[5] [⏸ 동기화 중지]는 설정을 지우지 않음');
+      UI.open();                                   // 실제처럼 설정 창을 연 상태에서 누릅니다
+      UI.disconnect();
+      var cfg = sync.getConfig();
+      var saved = JSON.parse(localStorage.getItem('onestep_sync_cfg_v1') || '{}');
+      ok(cfg.mode === 'off' && cfg.token === 'tok_test', '토큰은 그대로, mode 만 off', cfg.mode);
+      ok(saved.token === 'tok_test' && saved.owner === 'smile697900' && saved.repo === 'onestep-workflow-data' && saved.path === 'board.json', '저장소·경로·아이디도 localStorage 에 그대로', saved);
+      ok(sync.isReady() === false, '중지 상태에서는 자동 동기화가 멈춤');
+      ok(/일시정지/.test(document.getElementById('cloudBadge').textContent), '배지에 일시정지로 표시', document.getElementById('cloudBadge').textContent);
+      var n1 = GH.calls.length;
+      await wait(4000);
+      ok(GH.calls.length === n1, '중지 중에는 서버 요청도 없음', { added: GH.calls.length - n1 });
+
+      log('[6] 설정 창을 다시 열면 값이 그대로 남아 있음');
+      UI.open();
+      ok(document.getElementById('cloudMode').value === 'repo', '저장 방식이 repo 로 유지', document.getElementById('cloudMode').value);
+      ok(document.getElementById('cloudToken').value === 'tok_test', '토큰 칸도 채워져 있음(재입력 불필요)');
+      ok(document.getElementById('cloudOwner').value === 'smile697900' && document.getElementById('cloudRepo').value === 'onestep-workflow-data', '아이디·저장소도 유지');
+      ok(/일시 정지/.test(document.getElementById('cloudStatusBox').textContent), '상태줄에 일시 정지 안내', document.getElementById('cloudStatusBox').textContent);
+
+      log('[7] [🔗 연결하고 저장]만 누르면 다시 켜짐');
+      document.getElementById('btnCloudConnect').click();
+      await wait(2500);
+      ok(sync.isReady() === true, '토큰 재입력 없이 재연결', sync.getConfig().mode);
+      ok(sync.info().lastError === null, '재연결 후 오류 없음', sync.info().lastError);
+
+      log('[8] 탭으로 돌아올 때는 1회 확인(최소 간격 안)');
+      var n2 = contentsGets();
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('focus'));
+      await wait(600);
+      ok(contentsGets() - n2 <= 1, '탭 복귀 시 확인은 1회 이하', { checked: contentsGets() - n2 });
+
+      report();
+    }
+
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        Promise.resolve().then(run).catch(function (e) {
+          document.getElementById('summary').textContent = '❌ 테스트 실행 오류: ' + (e && e.message);
+          document.getElementById('result').textContent = (e && e.stack) || String(e);
+          window.__TEST_RESULT__ = { pass: pass, fail: fail + 1, lines: lines.concat(['❌ 실행 오류: ' + ((e && e.stack) || e)]) };
+        });
+      }, 50);
+    });
+  </script>
+</body>
+</html>
