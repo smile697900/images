@@ -29,6 +29,7 @@
     pushing: false,
     pushQueued: false,
     lastPushedHash: null,
+    warnedEmptyRev: null,
     autoTimer: null,
     lastResult: '',
     installing: false
@@ -54,6 +55,8 @@
     } catch (e) {}
   }
   function hasData(b) { return !!(b && ((b.cards && b.cards.length) || (b.archive && b.archive.length))); }
+  // 서버 기록이 "카드·보관함이 모두 빈 보드"인지 (기기 기록을 지워 버리는 덮어쓰기를 막는 데 씁니다)
+  function isEmptyBoard(b) { return !hasData(b); }
   function toast(msg) { try { showToast(msg); } catch (e) { console.log(msg); } }
   function hhmm(iso) {
     if (!iso) return '';
@@ -174,6 +177,16 @@
       renderStatus();
       if (!out) return out;
       if (out.action === 'apply') {
+        // 자동 반영에서 "서버가 빈 보드"인데 이 기기에 기록이 있으면 덮어쓰지 않습니다(기록 보호).
+        // 사용자가 [⬇ 지금 내려받기]로 직접 내려받을 때는 그대로 적용됩니다.
+        if (force !== true && out.payload && isEmptyBoard(out.payload.data) && hasData(board())) {
+          if (S.warnedEmptyRev !== out.rev) {
+            S.warnedEmptyRev = out.rev;
+            updateBadge('warn');
+            toast('☁️ 서버 기록이 빈 보드입니다(rev ' + out.rev + '). 이 기기 기록은 그대로 두었습니다. 서버 것으로 바꾸려면 [⬇ 지금 내려받기]를 누르세요.');
+          }
+          return out;
+        }
         if (canApplyNow()) applyRemote(out);
         else if (force === true) {
           var ok = window.confirm('지금 편집 중인 창이 열려 있습니다.\n서버의 최신 기록으로 바꾸면 지금 화면 내용은 앱 내부 백업으로 남고 화면이 교체됩니다. 계속할까요?');
