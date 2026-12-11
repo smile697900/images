@@ -2468,12 +2468,12 @@
                 </label>
                 <label>
                   <input type="checkbox" id="chkBankBusan" onchange="selectDepositBank('busan', this)" style="width:15px; height:15px; accent-color:#0284c7; cursor:pointer;">
-                  부산은행 (○○)
+                  부산은행 (여덕구)
                 </label>
               </div>
             </div>
             <div class="modal-account-display">
-              <span id="txtSelectedBankAccount">하나은행 (계좌를 설정해 주세요)</span>
+              <span id="txtSelectedBankAccount">하나은행 429-910017-89604 원스텝서울(주)</span>
               <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.74rem;" onclick="copySelectedBankAccount()">복사</button>
             </div>
           </div>
@@ -2800,7 +2800,7 @@
             <div class="form-group"><label>사업자번호</label><input type="text" id="qcBizNo" placeholder="000-00-00000"></div>
           </div>
           <div class="form-group"><label>주소</label><input type="text" id="qcAddr" placeholder="사업장 주소"></div>
-          <div class="form-group"><label>입금 계좌 / 안내문</label><input type="text" id="qcAccount" placeholder="예: 국민 000000-00-000000 (예금주 원스텝서울)"></div>
+          <div class="form-group"><label>입금 계좌 / 안내문</label><input type="text" id="qcAccount" placeholder="하나은행 429-910017-89604 원스텝서울(주) (세금계산서) / 부산은행 1122300078709 여덕구 (미발행)"></div>
           <button type="button" class="btn-secondary" id="btnSaveCompany" style="align-self:flex-start;">업체 정보 저장</button>
         </details>
       </div>
@@ -3066,7 +3066,7 @@
       phone: '',
       bizNo: '',
       addr: '',
-      account: ''
+      account: '하나은행 429-910017-89604 원스텝서울(주) (세금계산서) / 부산은행 1122300078709 여덕구 (미발행)'
     };
 
     const DEFAULT_DATA_EMPTY = {
@@ -4431,7 +4431,7 @@
         phone: c.phone || DEFAULT_COMPANY.phone,
         bizNo: c.bizNo || '',
         addr: c.addr || '',
-        account: c.account || ''
+        account: c.account || DEFAULT_COMPANY.account || ''
       };
     }
 
@@ -6335,8 +6335,8 @@
     }
 
     const DEPOSIT_BANKS = {
-      hana: '하나은행 (계좌를 설정해 주세요)',
-      busan: '부산은행 (계좌를 설정해 주세요)'
+      hana: '하나은행 429-910017-89604 원스텝서울(주)',
+      busan: '부산은행 1122300078709 여덕구'
     };
 
     function selectDepositBank(bankKey, el) {
@@ -7670,7 +7670,8 @@ function openResetModal() {
 </script>
 
 <!-- ===== 클라우드 동기화 (PC ↔ 폰) : GitHub 비공개 저장소 / 비밀 Gist ===== -->
-<script src="sync.js?v=v6-20261202"></script>
-<script src="app-sync.js?v=v6-20261202"></script>
+<!-- v1.2 (2026-12-11): 1MB 넘는 보드(사진 포함)도 올리고 내려받기 — Git Data API 방식 -->
+<script src="sync.js?v=v1.2-20261211"></script>
+<script src="app-sync.js?v=v1.2-20261211"></script>
 </body>
 </html>

@@ -1,11 +1,13 @@
 /* =============================================================================
-   OnestepSync v1.1 — 원스텝 워크플로우 보드 PC↔모바일 양방향 동기화 엔진
+   OnestepSync v1.2 — 원스텝 워크플로우 보드 PC↔모바일 양방향 동기화 엔진
    -----------------------------------------------------------------------------
    · 저장소: GitHub (비공개 저장소의 JSON 파일  또는  비밀 Gist)
    · 토큰은 이 기기의 브라우저 저장소에만 보관되며 코드에는 포함되지 않습니다.
    · 서버 없이 브라우저에서 api.github.com 을 직접 호출합니다(CORS 허용 확인됨).
    · 최신 판단은 "리비전 번호(rev)"로 합니다. (기기 시계가 달라도 순서가 틀어지지 않음)
    · Node 테스트에서도 쓸 수 있도록 의존성 주입식(UMD)으로 작성했습니다.
+   · v1.2: 1MB를 넘는 보드(사진 포함)도 오가도록 저장소 모드를 Git Data API 방식으로 바꿨습니다.
+           올리기 = blob → tree → commit → ref,  내리기 = contents API가 본문을 안 주면 blob API로 조회.
    ========================================================================== */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -42,6 +44,9 @@
     try { return JSON.parse(text); } catch (e) { return null; }
   }
   function isoOrNull(s) { return isIso(s) ? new Date(s).toISOString() : null; }
+  function delay(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms > 0 ? ms : 0); });
+  }
 
   /* ------------------------------------------------------------------- core */
   function createSync(options) {
@@ -57,6 +62,8 @@
       lastPushAt: null,
       lastPullAt: null,
       serverOffsetMs: 0,         // 참고용(표시) — 순서 판단에는 쓰지 않음
+      defaultBranch: null,       // 브랜치를 비웠을 때 저장소의 기본 브랜치
+      commitSha: null,           // 이 기기가 마지막으로 쓰거나 읽은 브랜치 커밋(원격 변경 감지용)
       busy: false
     };
     var device = loadDevice();
@@ -180,12 +187,43 @@
     }
 
     /* ---------------- repo mode ---------------- */
-    function repoPath() {
-      return '/repos/' + encodeURIComponent(cfg.owner) + '/' + encodeURIComponent(cfg.repo)
-        + '/contents/' + String(cfg.path).split('/').map(encodeURIComponent).join('/');
+    var CONTENTS_INLINE_MAX = 900 * 1024;          // contents API가 본문을 안 주는 기준(1MB)보다 조금 낮게
+    var BLOB_MAX = 95 * 1024 * 1024;               // git/blobs 조회 한도(100MB)에 대한 안전선
+
+    function repoBase() {
+      return '/repos/' + encodeURIComponent(cfg.owner) + '/' + encodeURIComponent(cfg.repo);
     }
-    function repoGet(conditional) {
+    function repoPath() {
+      return repoBase() + '/contents/' + String(cfg.path).split('/').map(encodeURIComponent).join('/');
+    }
+    function encBranch(b) {
+      return String(b || '').split('/').map(encodeURIComponent).join('/');
+    }
+    // 브랜치를 비워두면 저장소의 기본 브랜치를 한 번만 조회해 씁니다.
+    function resolveBranch() {
+      if (cfg.branch) return Promise.resolve(cfg.branch);
+      if (state.defaultBranch) return Promise.resolve(state.defaultBranch);
+      return req(repoBase()).then(function (r) {
+        if (!r.ok) throw new Error(ghError(r));
+        state.defaultBranch = (r.json && r.json.default_branch) || 'main';
+        return state.defaultBranch;
+      });
+    }
+    // 1MB를 넘는 파일은 contents API가 본문(content)을 주지 않으므로 blob API로 받습니다.
+    function fetchBlobText(blobSha, size) {
+      if (size && size > BLOB_MAX) {
+        return Promise.reject(new Error('파일이 너무 큽니다(' + Math.round(size / 1048576) + 'MB). 사진 일부를 덜어내거나 완료 보관함을 비운 뒤 다시 시도해 주세요.'));
+      }
+      return req(repoBase() + '/git/blobs/' + encodeURIComponent(blobSha)).then(function (r) {
+        if (!r.ok) throw new Error(ghError(r, '큰 파일 본문을 내려받지 못했습니다.'));
+        var j = r.json || {};
+        if (!j.content) return '';
+        return b64decodeUtf8(j.content);
+      });
+    }
+    function repoGet(conditional, bust) {
       var q = cfg.branch ? '?ref=' + encodeURIComponent(cfg.branch) : '';
+      if (bust) q += (q ? '&' : '?') + '_=' + Date.now();
       var h = {};
       if (conditional && state.etag) h['If-None-Match'] = state.etag;
       return req(repoPath() + q, { headers: h }).then(function (r) {
@@ -195,24 +233,95 @@
         var j = r.json || {};
         state.sha = j.sha || null;
         try { state.etag = r.headers.get('ETag') || state.etag; } catch (e) {}
-        var text = '';
-        if (j.content && j.encoding === 'base64') text = b64decodeUtf8(j.content);
-        return { text: text, sha: j.sha || null, size: j.size || 0 };
+        var size = j.size || 0;
+        if (j.content && j.encoding === 'base64') {
+          return { text: b64decodeUtf8(j.content), sha: j.sha || null, size: size };
+        }
+        if (j.sha && (size > CONTENTS_INLINE_MAX || !j.content)) {
+          return fetchBlobText(j.sha, size).then(function (text) {
+            return { text: text, sha: j.sha, size: size, viaBlob: true };
+          });
+        }
+        return { text: '', sha: j.sha || null, size: size };
       });
     }
-    function repoPut(text, sha, message) {
-      var body = { message: message, content: b64encodeUtf8(text) };
-      if (sha) body.sha = sha;
-      if (cfg.branch) body.branch = cfg.branch;
-      return req(repoPath(), { method: 'PUT', body: body }).then(function (r) {
+
+    /* --- 업로드: contents API(PUT)는 1MB를 넘으면 422로 막히므로 Git Data API로 올립니다.
+           blob 생성 → 현재 브랜치(commit/tree) 읽기 → tree 생성 → commit 생성 → ref 갱신 --- */
+    function repoBlob(text) {
+      return req(repoBase() + '/git/blobs', {
+        method: 'POST',
+        body: { content: b64encodeUtf8(text), encoding: 'base64' }
+      }).then(function (r) {
         if (!r.ok) {
           var err = new Error(ghError(r));
           err.status = r.status;
           throw err;
         }
-        if (r.json && r.json.content && r.json.content.sha) state.sha = r.json.content.sha;
-        try { state.etag = r.headers.get('ETag') || null; } catch (e) {}
-        return { sha: state.sha, commit: (r.json && r.json.commit && r.json.commit.sha) || null };
+        if (!r.json || !r.json.sha) throw new Error('GitHub가 파일 주소(blob sha)를 돌려주지 않았습니다.');
+        return r.json.sha;
+      });
+    }
+    // 브랜치의 현재 커밋(head)을 읽습니다. 없으면(빈 저장소) head:null.
+    // bust=true 는 업로드 직전·재시도용: GitHub 쿠폰 캐시가 방금 만든 커밋을 늦게 보여 줄 수 있어
+    // 주소에 시각을 붙여 항상 새 응답을 받습니다(불필요한 충돌·재시도 방지).
+    function currentHead(branch, bust) {
+      var url = repoBase() + '/git/ref/heads/' + encBranch(branch) + (bust ? '?_=' + Date.now() : '');
+      return req(url).then(function (r) {
+        if (r.status === 404 || r.status === 409) return { branch: branch, head: null };
+        if (!r.ok) throw new Error(ghError(r, '브랜치 정보를 읽지 못했습니다.'));
+        return { branch: branch, head: (r.json && r.json.object && r.json.object.sha) || null };
+      });
+    }
+    function gitCommitFile(blobSha, message) {
+      return resolveBranch().then(function (branch) {
+        var refPath = repoBase() + '/git/refs/heads/' + encBranch(branch);
+        return currentHead(branch, true).then(function (cur) {
+          var head = cur.head;
+          var baseTreeP = head
+            ? req(repoBase() + '/git/commits/' + encodeURIComponent(head)).then(function (rc) {
+                if (!rc.ok) throw new Error(ghError(rc, '현재 커밋 정보를 읽지 못했습니다.'));
+                return (rc.json && rc.json.tree && rc.json.tree.sha) || null;
+              })
+            : Promise.resolve(null);
+          return baseTreeP.then(function (baseTree) {
+            var treeBody = { tree: [{ path: String(cfg.path), mode: '100644', type: 'blob', sha: blobSha }] };
+            if (baseTree) treeBody.base_tree = baseTree;
+            return req(repoBase() + '/git/trees', { method: 'POST', body: treeBody }).then(function (rt) {
+              if (!rt.ok) throw new Error(ghError(rt, '파일 목록(tree)을 만들지 못했습니다.'));
+              var treeSha = rt.json && rt.json.sha;
+              if (!treeSha) throw new Error('GitHub가 tree 주소를 돌려주지 않았습니다.');
+              var commitBody = { message: message, tree: treeSha };
+              if (head) commitBody.parents = [head];
+              return req(repoBase() + '/git/commits', { method: 'POST', body: commitBody }).then(function (rcm) {
+                if (!rcm.ok) throw new Error(ghError(rcm, '커밋을 만들지 못했습니다.'));
+                var commitSha = rcm.json && rcm.json.sha;
+                if (!commitSha) throw new Error('GitHub가 커밋 주소를 돌려주지 않았습니다.');
+                var target = head
+                  ? { method: 'PATCH', url: refPath, body: { sha: commitSha, force: false } }
+                  : { method: 'POST', url: repoBase() + '/git/refs', body: { ref: 'refs/heads/' + branch, sha: commitSha } };
+                return req(target.url, { method: target.method, body: target.body }).then(function (rr) {
+                  if (!rr.ok) {
+                    var err = new Error(ghError(rr, '브랜치를 갱신하지 못했습니다.'));
+                    err.status = rr.status;
+                    throw err;
+                  }
+                  return { commit: commitSha, branch: branch };
+                });
+              });
+            });
+          });
+        });
+      });
+    }
+    function repoPut(text, sha, message) {
+      return repoBlob(text).then(function (blobSha) {
+        return gitCommitFile(blobSha, message).then(function (out) {
+          state.sha = blobSha;
+          state.commitSha = out.commit || null;
+          state.etag = null;            // 내용이 바뀌었으니 예전 ETag로 304가 나오지 않게 지웁니다
+          return { sha: blobSha, commit: out.commit || null, branch: out.branch || null };
+        });
       });
     }
 
@@ -280,7 +389,7 @@
       cfg.apiBase = String(cfg.apiBase || API_FALLBACK).replace(/\/+$/, '');
       if (cfg.path) cfg.path = String(cfg.path).replace(/^\/+/, '');
       persistCfg();
-      state.sha = null; state.etag = null; state.remoteRev = null;
+      state.sha = null; state.etag = null; state.remoteRev = null; state.defaultBranch = null; state.commitSha = null;
       return getConfig();
     }
     function isReady() {
@@ -292,7 +401,7 @@
       cfg = loadCfg();
       cfg.mode = 'off'; cfg.token = '';
       persistCfg();
-      state.sha = null; state.etag = null; state.remoteRev = null;
+      state.sha = null; state.etag = null; state.remoteRev = null; state.defaultBranch = null; state.commitSha = null;
     }
 
     function test() {
@@ -384,32 +493,40 @@
 
       function doRepo() {
         attempt++;
-        var needPre = !state.sha || state.remoteRev === null || attempt > 1 || opts3.force;
-        var pre = needPre
-          ? repoGet(false).then(function (g) {
-              if (g.missing) return { missing: true, sha: null, payload: null };
-              state.sha = g.sha;
-              return { missing: false, sha: g.sha, payload: g.text ? parsePayload(g.text) : null };
-            })
-          : Promise.resolve({ missing: false, sha: state.sha, payload: null });
+        // 올리기 전에 브랜치의 현재 커밋만 먼저 봅니다(저비용 1회).
+        // 이 기기가 기억하는 커밋과 다르면 다른 기기가 먼저 저장한 것이므로, 파일 전체를 읽어 리비전을 확인합니다.
+        return resolveBranch().then(function (branch) {
+          return currentHead(branch, true).then(function (cur) {
+            var headMoved = !!cur.head && cur.head !== state.commitSha;
+            var needPre = !state.sha || state.remoteRev === null || attempt > 1 || opts3.force || headMoved;
+            var pre = needPre
+              ? repoGet(false, attempt > 1).then(function (g) {
+                  if (g.missing) return { missing: true, sha: null, payload: null };
+                  state.sha = g.sha;
+                  return { missing: false, sha: g.sha, payload: g.text ? parsePayload(g.text) : null };
+                })
+              : Promise.resolve({ missing: false, sha: state.sha, payload: null });
 
-        return pre.then(function (info) {
-          if (info.payload) state.remoteRev = info.payload.rev || 0;
-          var baseRev = info.payload ? (info.payload.rev || 0) : (state.remoteRev || 0);
-          var rev = makeRev(baseRev);
-          if (info.payload && !opts3.force && (info.payload.rev || 0) > (Number(opts3.localRev) || 0) && (info.payload.deviceId || '') !== device.id) {
-            // 서버가 이 기기가 아는 것보다 앞서 있음 → 덮어쓰지 않고 알려줌
-            return { ok: false, reason: 'conflict', conflict: true, remoteRev: info.payload.rev, remoteDevice: info.payload.deviceName };
-          }
-          return repoPut(textFor(rev), info.sha || state.sha || null, message).then(function (out) {
-            state.remoteRev = rev;
-            return { ok: true, reason: 'pushed', rev: rev, sha: out.sha, mode: 'repo' };
-          }).catch(function (e) {
-            if ((e.status === 409 || e.status === 422) && attempt < 3) {
-              state.sha = null; state.remoteRev = null;
-              return doRepo();
-            }
-            throw e;
+            return pre.then(function (info) {
+              if (info.payload) state.remoteRev = info.payload.rev || 0;
+              var baseRev = info.payload ? (info.payload.rev || 0) : (state.remoteRev || 0);
+              var rev = makeRev(baseRev);
+              if (info.payload && !opts3.force && (info.payload.rev || 0) > (Number(opts3.localRev) || 0) && (info.payload.deviceId || '') !== device.id) {
+                // 서버가 이 기기가 아는 것보다 앞서 있음 → 덮어쓰지 않고 알려줌
+                return { ok: false, reason: 'conflict', conflict: true, remoteRev: info.payload.rev, remoteDevice: info.payload.deviceName };
+              }
+              return repoPut(textFor(rev), info.sha || state.sha || null, message).then(function (out) {
+                state.remoteRev = rev;
+                return { ok: true, reason: 'pushed', rev: rev, sha: out.sha, mode: 'repo' };
+              }).catch(function (e) {
+                if ((e.status === 409 || e.status === 422) && attempt < 3) {
+                  state.sha = null; state.remoteRev = null; state.commitSha = null;
+                  // 방금 만든 커밋이 GitHub 쪽에 퍼지기 전에 다시 쓰면 422가 날 수 있어 잠깐 쉬었다 재시도합니다.
+                  return delay(attempt * 900).then(doRepo);
+                }
+                throw e;
+              });
+            });
           });
         });
       }

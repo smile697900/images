@@ -149,6 +149,44 @@
     ok(pullH.action === 'apply' && pullH.payload.data.cards.length === 30, '폰이 30건 모두 수신', pullH.action);
     ok(pullH.payload.data.cards[29].images[0].length > 60000, '사진 데이터 손실 없음', pullH.payload.data.cards[29].images[0].length);
 
+    log('[13] 1MB 초과 — Contents API(PUT)는 422로 막히고 Git Data API로 올라감');
+    var ghL = makeMockGitHub();
+    var L1 = makeDevice(ghL, 'L1'), L2 = makeDevice(ghL, 'L2');
+    // 한글(UTF-8 3바이트) 메모로 2MB 이상 채운 실제 사용자 상황
+    var longNotes = new Array(700001).join('가');   // 약 2.1MB
+    var bigBoard = board([{ id: 'k1', clientName: '박완경', notes: longNotes, images: ['data:image/jpeg;base64,' + new Array(200000).join('B')] }], '2026-11-26T09:00:00.000Z');
+    var pL = await push(L1, bigBoard);
+    ok(pL.ok === true && pL.reason === 'pushed', '2MB 보드 업로드 성공(422 아님)', pL.reason || pL.error);
+    var putCalls = ghL.calls.filter(function (c) { return c.method === 'PUT' && /\/contents\//.test(c.path); });
+    ok(putCalls.length === 0, 'Contents API PUT(1MB 한도)을 쓰지 않음', putCalls.length);
+    ok(ghL.calls.some(function (c) { return c.method === 'POST' && /\/git\/blobs$/.test(c.path); }), 'blob 생성 API 사용');
+    ok(ghL.calls.some(function (c) { return c.method === 'POST' && /\/git\/trees$/.test(c.path); }), 'tree 생성 API 사용');
+    ok(ghL.calls.some(function (c) { return c.method === 'POST' && /\/git\/commits$/.test(c.path); }), 'commit 생성 API 사용');
+    ok(ghL.calls.some(function (c) { return (c.method === 'PATCH' && /\/git\/refs\/heads\//.test(c.path)) || (c.method === 'POST' && /\/git\/refs$/.test(c.path)); }), 'branch ref 생성/갱신 API 사용');
+    var storedBig = ghL.rawFile('board.json');
+    var storedBytes = storedBig ? new TextEncoder().encode(storedBig.content).length : 0;
+    ok(!!storedBig && storedBytes > 2000000, '저장소에 실제로 2MB 이상 저장됨', storedBytes);
+    var pulledL2 = await pull(L2);
+    ok(pulledL2.action === 'apply', '다른 기기가 큰 파일을 내려받음', pulledL2.reason);
+    ok(pulledL2.payload.data.cards[0].notes === longNotes, '한글 메모가 글자 단위로 동일(UTF-8 왕복 무손실)', (pulledL2.payload.data.cards[0].notes || '').length);
+    ok(pulledL2.payload.data.cards[0].images[0].length > 200000, '사진 데이터 손실 없음');
+
+    log('[14] 큰 파일에서도 리비전이 이어짐(다른 기기가 이어서 올리기)');
+    var pL2 = await push(L2, board([{ id: 'k2', clientName: '황영미', notes: longNotes }], '2026-11-26T09:10:00.000Z'));
+    ok(pL2.ok && pL2.rev === 2, '두 번째 기기가 rev 2로 올림(원격 rev 유실 없음)', pL2);
+    var backL1 = await pull(L1);
+    ok(backL1.action === 'apply' && backL1.rev === 2 && backL1.payload.data.cards[0].clientName === '황영미', '원래 기기가 rev 2를 받음', { action: backL1.action, rev: backL1.rev });
+
+    log('[15] 브랜치 갱신 충돌(422) 시 최신 ref를 다시 읽어 재시도');
+    var ghR = makeMockGitHub({ failRefPatchTimes: 1 });
+    var R1 = makeDevice(ghR, 'R1');
+    await push(R1, board([{ id: 'r1' }], '2026-11-26T10:00:00.000Z'));
+    var pR = await push(R1, board([{ id: 'r2', clientName: '재시도' }], '2026-11-26T10:10:00.000Z'));
+    ok(pR.ok === true && pR.rev === 2, '422 뒤 자동 재시도로 저장 성공', pR.reason || pR.error);
+    ok(JSON.parse(ghR.rawFile('board.json').content).data.cards[0].clientName === '재시도', '재시도 후 내용 반영');
+    var patchTries = ghR.calls.filter(function (c) { return c.method === 'PATCH' && /\/git\/refs\/heads\//.test(c.path); }).length;
+    ok(patchTries >= 2, 'ref 갱신을 두 번 이상 시도함', patchTries);
+
     var out = lines.join('\n');
     var box = document.getElementById('result');
     if (box) box.textContent = out + '\n\n──────────────────────────────\n통과 ' + pass + ' · 실패 ' + fail;

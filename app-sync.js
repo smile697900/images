@@ -15,7 +15,7 @@
 
   var POLL_MS = 6000;
   var PUSH_DEBOUNCE_MS = 1200;
-  var VERSION = '1.0';
+  var VERSION = '1.2';
 
   var store = {
     getItem: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -64,7 +64,8 @@
   function el(id) { return document.getElementById(id); }
 
   /* ------------------------------------------------------- 입금 계좌 문구 */
-  // 공개 코드(HTML)에는 계좌번호를 넣지 않습니다. 기기에서 한 번 저장하면 그 기기에만 보관됩니다.
+  // 기본 계좌(하나은행·부산은행)는 보드 코드에 내장되어 바로 선택됩니다(12-07 지시).
+  // 이 기기에서 다른 계좌로 고쳐 저장하면 그 기기에서는 저장한 값이 우선합니다.
   var BANK_KEY = 'onestep_deposit_accounts_v1';
   function bankStore() { try { return JSON.parse(localStorage.getItem(BANK_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function saveBankStore(o) { try { localStorage.setItem(BANK_KEY, JSON.stringify(o)); } catch (e) {} }
@@ -81,6 +82,13 @@
         span.textContent = DEPOSIT_BANKS[key];
       }
     } catch (e) {}
+  }
+  // 저장된 값이 없으면 내장 기본 계좌를 씁니다.
+  function bankText(key) {
+    var b = bankStore();
+    var v = b && b[key];
+    if (v) return v;
+    try { return DEPOSIT_BANKS[key] || ''; } catch (e) { return ''; }
   }
 
   /* --------------------------------------------------------------- badge */
@@ -232,7 +240,7 @@
     if (S.installing) return;
     S.installing = true;
 
-    // 0) 계좌 문구는 공개 코드에 없으므로 기기 저장값을 적용
+    // 0) 계좌 문구: 기본 계좌 내장 + 이 기기에서 고친 값이 있으면 그 값을 적용
     try { applyDepositAccounts(); } catch (e) {}
 
     // 0-1) 웹판은 클라우드 동기화 + 앱 내부 자동백업이 있으므로, 2분마다 Downloads 로
@@ -330,9 +338,9 @@
         + '    </div>'
         + '    <div style="font-size:0.72rem; color:#94a3b8; line-height:1.5;" id="cloudHelp"></div>'
         + '    <details style="border:1px solid #334155; border-radius:8px; padding:8px 10px;">'
-        + '      <summary style="cursor:pointer; font-size:0.78rem; color:#94a3b8; font-weight:700;">🏦 입금 계좌 문구 (이 기기에만 저장 · 공개 코드에 없음)</summary>'
-        + '      <div class="form-group" style="margin-top:8px;"><label>하나은행</label><input type="text" id="cloudBankHana" placeholder="하나은행 000-000000-00000 예금주"></div>'
-        + '      <div class="form-group"><label>부산은행</label><input type="text" id="cloudBankBusan" placeholder="부산은행 0000000000000 예금주"></div>'
+        + '      <summary style="cursor:pointer; font-size:0.78rem; color:#94a3b8; font-weight:700;">🏦 입금 계좌 문구 (하나·부산은행 기본값 · 이 기기에서 수정 가능)</summary>'
+        + '      <div class="form-group" style="margin-top:8px;"><label>하나은행</label><input type="text" id="cloudBankHana" placeholder="하나은행 429-910017-89604 원스텝서울(주)"></div>'
+        + '      <div class="form-group"><label>부산은행</label><input type="text" id="cloudBankBusan" placeholder="부산은행 1122300078709 여덕구"></div>'
         + '      <button type="button" class="btn-secondary" id="btnCloudBankSave" style="margin-top:6px;">계좌 저장</button>'
         + '    </details>'
         + '    <div style="display:flex; gap:8px; flex-wrap:wrap;">'
@@ -376,8 +384,8 @@
       el('cloudPath').value = c.path || '';
       el('cloudBranch').value = c.branch || '';
       var bk = bankStore();
-      if (el('cloudBankHana')) el('cloudBankHana').value = bk.hana || '';
-      if (el('cloudBankBusan')) el('cloudBankBusan').value = bk.busan || '';
+      if (el('cloudBankHana')) el('cloudBankHana').value = bk.hana || bankText('hana');
+      if (el('cloudBankBusan')) el('cloudBankBusan').value = bk.busan || bankText('busan');
       UI.onModeChange();
       renderStatus();
     },
@@ -489,7 +497,7 @@
       if (busan) o.busan = busan;
       saveBankStore(o);
       applyDepositAccounts();
-      setStatus('✅ 입금 계좌 문구를 이 기기에 저장했습니다. (카드 창의 [입금 계좌]에 바로 반영)', 'ok');
+      setStatus('✅ 입금 계좌 문구를 저장했습니다. (카드 창의 [입금 계좌]에 바로 반영 · 비우면 기본 계좌로 돌아갑니다)', 'ok');
       toast('🏦 계좌 문구 저장 완료');
     },
 
