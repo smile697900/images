@@ -22,6 +22,10 @@
   var DEV_KEY = 'onestep_sync_device_v1';
   var GIST_FILE = 'onestep-board.json';
   var DEFAULT_REPO = { owner: 'smile697900', repo: 'onestep-workflow-data', path: 'board.json', branch: '' };
+  var DEFAULT_GAS = {
+    url: 'https://script.google.com/macros/s/AKfycbzWI-_hJfqJqdUrQmTPcFWK_Dht6F9_H2Se6845CO_1eYBAnSd-tVMBuOwH-kLy68uEtg/exec',
+    key: 'onestep2026'
+  };
   var API_FALLBACK = 'https://api.github.com';
 
   /* ---------------------------------------------------------------- helpers */
@@ -74,9 +78,13 @@
       var raw = store && store.getItem ? store.getItem(CFG_KEY) : null;
       var c = raw ? safeJson(raw) : null;
       c = c || {};
+      var mode = c.mode || 'gas';
+      if ((mode === 'repo' || mode === 'gist') && !c.token) mode = 'gas';
       return {
-        mode: c.mode || 'off',                                     // 'off' | 'repo' | 'gist'
+        mode: mode,                                                // 'gas' | 'off' | 'repo' | 'gist'
         lastMode: c.lastMode || '',                                // 일시 정지 직전 방식(재연결 때 그대로 복원)
+        gasUrl: c.gasUrl || DEFAULT_GAS.url,
+        gasKey: c.gasKey || DEFAULT_GAS.key,
         token: c.token || '',
         owner: c.owner || DEFAULT_REPO.owner,
         repo: c.repo || DEFAULT_REPO.repo,
@@ -387,8 +395,10 @@
     function configure(patch) {
       patch = patch || {};
       for (var k in patch) if (patch[k] !== undefined) cfg[k] = patch[k];
-      cfg.mode = cfg.mode === 'repo' || cfg.mode === 'gist' ? cfg.mode : 'off';
+      cfg.mode = (cfg.mode === 'gas' || cfg.mode === 'repo' || cfg.mode === 'gist') ? cfg.mode : 'off';
       if (cfg.mode !== 'off') cfg.lastMode = '';          // 다시 켜졌으니 정지 전 방식 기억은 지웁니다
+      cfg.gasUrl = cfg.gasUrl || DEFAULT_GAS.url;
+      cfg.gasKey = cfg.gasKey || DEFAULT_GAS.key;
       cfg.apiBase = String(cfg.apiBase || API_FALLBACK).replace(/\/+$/, '');
       if (cfg.path) cfg.path = String(cfg.path).replace(/^\/+/, '');
       persistCfg();
@@ -396,6 +406,7 @@
       return getConfig();
     }
     function isReady() {
+      if (cfg.mode === 'gas') return !!(cfg.gasUrl && cfg.gasKey);
       if (cfg.mode === 'off' || !cfg.token) return false;
       if (cfg.mode === 'repo') return !!(cfg.owner && cfg.repo && cfg.path);
       return true; // gist는 첫 저장 때 자동 생성
@@ -404,7 +415,7 @@
     // 토큰·아이디·저장소·파일경로·브랜치는 그대로 두고 mode 만 'off' 로 바꿉니다.
     // (다시 켤 때 [🔗 연결하고 저장]만 누르면 되고, 토큰을 다시 붙여넣을 필요가 없습니다)
     function forget() {
-      if (cfg.mode === 'repo' || cfg.mode === 'gist') cfg.lastMode = cfg.mode;
+      if (cfg.mode === 'gas' || cfg.mode === 'repo' || cfg.mode === 'gist') cfg.lastMode = cfg.mode;
       cfg.mode = 'off';
       persistCfg();
       state.sha = null; state.etag = null; state.remoteRev = null; state.defaultBranch = null; state.commitSha = null;
@@ -438,13 +449,49 @@
       });
     }
 
+    function gasGet() {
+      if (!fetchFn) return Promise.reject(new Error('fetch를 사용할 수 없습니다.'));
+      var u = cfg.gasUrl + '?k=' + encodeURIComponent(cfg.gasKey) + '&_t=' + Date.now();
+      return fetchFn(u, { method: 'GET', cache: 'no-store' }).then(function (res) {
+        return res.text().then(function (text) {
+          var j = safeJson(text);
+          if (!res.ok || !j || !j.ok) throw new Error((j && j.error) || ('HTTP ' + res.status));
+          if (!j.data) return { missing: true };
+          var payload = {
+            app: APP_TAG,
+            version: PAYLOAD_VERSION,
+            rev: Number(j.rev) || 1,
+            savedAt: j.savedAt || new Date().toISOString(),
+            deviceId: '',
+            deviceName: '구글 드라이브',
+            data: j.data
+          };
+          return { missing: false, text: JSON.stringify(payload) };
+        });
+      });
+    }
+    function gasPut(data) {
+      if (!fetchFn) return Promise.reject(new Error('fetch를 사용할 수 없습니다.'));
+      return fetchFn(cfg.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ k: cfg.gasKey, data: data })
+      }).then(function (res) {
+        return res.text().then(function (text) {
+          var j = safeJson(text);
+          if (!res.ok || !j || !j.ok) throw new Error((j && j.error) || ('HTTP ' + res.status));
+          return { ok: true, rev: Number(j.rev) || 1, savedAt: j.savedAt || new Date().toISOString() };
+        });
+      });
+    }
+
     /* --- pull: 원격 리비전이 이 기기 내용보다 앞서면 {action:'apply'} --- */
     function pull(opts2) {
       opts2 = opts2 || {};
       if (!isReady()) return Promise.resolve({ ok: false, action: 'none', reason: 'not-configured' });
       if (state.busy) return Promise.resolve({ ok: false, action: 'none', reason: 'busy' });
       state.busy = true;
-      var getter = cfg.mode === 'repo' ? repoGet : gistGet;
+      var getter = cfg.mode === 'gas' ? gasGet : (cfg.mode === 'repo' ? repoGet : gistGet);
       return getter(!opts2.force).then(function (g) {
         state.lastPullAt = new Date().toISOString();
         if (g.notModified) { state.lastError = null; return { ok: true, action: 'none', reason: 'not-modified' }; }
@@ -556,7 +603,14 @@
         });
       }
 
-      return (cfg.mode === 'repo' ? doRepo() : doGist()).then(function (out) {
+      function doGas() {
+        return gasPut(data).then(function (out) {
+          state.remoteRev = out.rev;
+          return { ok: true, reason: 'pushed', rev: out.rev, savedAt: out.savedAt, mode: 'gas' };
+        });
+      }
+
+      return (cfg.mode === 'gas' ? doGas() : (cfg.mode === 'repo' ? doRepo() : doGist())).then(function (out) {
         if (out.ok) {
           state.lastError = null;
           state.lastPushAt = new Date().toISOString();
@@ -577,9 +631,10 @@
       return {
         configured: isReady(),
         mode: cfg.mode,
-        paused: cfg.mode === 'off' && !!cfg.token,   // 설정(토큰)은 남아 있고 동기화만 멈춘 상태
+        paused: cfg.mode === 'off' && (!!cfg.token || !!cfg.gasUrl),   // 설정은 남아 있고 동기화만 멈춘 상태
         lastMode: cfg.lastMode || '',
-        target: cfg.mode === 'repo' ? (cfg.owner + '/' + cfg.repo + '/' + cfg.path + (cfg.branch ? '@' + cfg.branch : ''))
+        target: cfg.mode === 'gas' ? '구글 드라이브 자동 동기화 (토큰 불필요)'
+              : cfg.mode === 'repo' ? (cfg.owner + '/' + cfg.repo + '/' + cfg.path + (cfg.branch ? '@' + cfg.branch : ''))
               : cfg.mode === 'gist' ? ('비밀 Gist ' + (cfg.gistId || '(첫 저장 때 자동 생성)')) : '—',
         device: device,
         remoteRev: state.remoteRev,

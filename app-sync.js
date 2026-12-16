@@ -110,7 +110,7 @@
         ? '동기화가 일시 정지되어 있습니다. 토큰·저장소 설정은 남아 있어 [연결하고 저장]으로 바로 다시 켤 수 있습니다'
         : '클릭하면 PC·폰 자동 동기화를 켤 수 있습니다';
     } else if (kind === 'saving' || info.busy) {
-      txt = '☁️ 올리는 중…'; color = '#38bdf8'; title = 'GitHub에 저장 중입니다';
+      txt = '☁️ 올리는 중…'; color = '#38bdf8'; title = '클라우드에 저장 중입니다';
     } else if (kind === 'error') {
       txt = '⚠️ 동기화 오류'; color = '#ef4444'; title = info.lastError || '동기화 오류';
     } else if (kind === 'warn') {
@@ -162,6 +162,7 @@
     // 지금 화면 내용을 앱 내부 백업에 남겨두고 덮어씁니다(되돌릴 수 있음)
     try { var cur = boardJson(); if (cur) writeAutoSnapshot(cur); } catch (e) {}
     boardData = data;
+    try { if (sync.getConfig().mode === 'gas') boardData._syncGas = true; } catch (e) {}
     try { persistQuietly(boardData, typeof out.rev === 'number' ? out.rev : revOf(boardData)); } catch (e) {}
     try { renderBoard(el('searchInput') ? el('searchInput').value : ''); } catch (e) {}
     try { updateSaveStatus(true); updateStorageIndicator(); } catch (e) {}
@@ -180,7 +181,8 @@
     if (!b) return Promise.resolve(null);
     if (force !== true && (S.pushing || S.pushTimer)) return Promise.resolve(null);
     S.lastCheckAt = Date.now();
-    return sync.pull({ localRev: revOf(b), force: !!force }).then(function (out) {
+    var isGasFirst = (sync.getConfig().mode === 'gas' && !b._syncGas);
+    return sync.pull({ localRev: isGasFirst ? 0 : revOf(b), force: !!force }).then(function (out) {
       renderStatus();
       if (!out) return out;
       if (out.action === 'apply') {
@@ -227,6 +229,7 @@
     return sync.push(b, { savedAt: b.savedAt, localRev: revOf(b), force: !!force }).then(function (out) {
       S.pushing = false;
       if (out && out.ok) {
+        try { if (sync.getConfig().mode === 'gas') b._syncGas = true; } catch (e) {}
         persistQuietly(b, out.rev);
         S.lastPushedHash = hashStr(JSON.stringify(b));
         updateBadge('ok');
@@ -623,7 +626,8 @@
       }
       return;
     }
-    rows.push('저장 방식: <b>' + (info.mode === 'repo' ? '비공개 저장소' : '비밀 Gist') + '</b> · ' + escapeHtml(info.target));
+    var modeLabel = info.mode === 'gas' ? '구글 드라이브 자동 동기화' : (info.mode === 'repo' ? '비공개 저장소' : '비밀 Gist');
+    rows.push('저장 방식: <b>' + modeLabel + '</b> · ' + escapeHtml(info.target));
     rows.push('이 기기: ' + escapeHtml(info.device.name));
     if (info.lastPushAt) rows.push('마지막 업로드: ' + hhmm(info.lastPushAt));
     if (info.lastPullAt) rows.push('마지막 확인: ' + hhmm(info.lastPullAt));
