@@ -460,6 +460,10 @@
         </label>
         <textarea id="inpNote" placeholder="비워두면 공란 (예: - 입금전 디자인 완성)" oninput="renderAll()"></textarea>
       </div>
+
+      <div style="margin-top:12px;">
+        <button type="button" onclick="openWorkOrder()" style="width:100%; padding:11px 12px; border-radius:10px; border:1px solid #38bdf8; background:rgba(56,189,248,0.16); color:#7dd3fc; font-size:13px; font-weight:800; cursor:pointer;">📋 이 내용으로 작업지시서 바로 만들기</button>
+      </div>
     </div>
 
     <div class="card">
@@ -958,6 +962,23 @@
     $('lblNewTag').classList.toggle('on', isOn('chkNewTag'));
     renderAll();
     renderHistory();
+  }
+
+  function openWorkOrder() {
+    var biz = val('inpBiz');
+    if (biz && isOn('chkDatePrefix') && !/^\d{6}-/.test(biz)) biz = getTodayPrefix() + biz;
+    var mgr = val('inpManager');
+    if (mgr && isOn('chkNim') && mgr.indexOf('님', mgr.length - 1) === -1) mgr += '님';
+    var payload = {
+      biz: biz,
+      mgr: mgr,
+      phone: val('inpPhone'),
+      addr: val('inpAddr'),
+      work: val('inpWork'),
+      note: val('inpNote')
+    };
+    var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    window.open('../work-order/#data=' + encodeURIComponent(b64), '_blank');
   }
 
   boot();

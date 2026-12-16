@@ -1357,6 +1357,24 @@
     }
   } catch (e) {}
 
+  // 공지 생성기 등에서 #data= 로 넘어온 경우 우선 적용
+  try {
+    var hm = (location.hash || '').match(/data=([^&]+)/);
+    if (hm && hm[1]) {
+      var incoming = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(hm[1])))));
+      if (incoming) {
+        $('fBiz').value = incoming.biz || '';
+        $('fDate').value = incoming.date || '';
+        $('fManager').value = incoming.mgr || '';
+        $('fPhone').value = incoming.phone || '';
+        $('fAddr').value = incoming.addr || '';
+        $('fWork').value = incoming.work || '';
+        $('fNote').value = incoming.note || '';
+        $('parseStatus').textContent = '✅ 카톡 공지 생성기에서 고객정보·작업내용을 바로 불러왔습니다.';
+      }
+    }
+  } catch (e) {}
+
   renderPreview();
 })();
 </script>
