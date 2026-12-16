@@ -15,9 +15,9 @@
   if (!window.OnestepSync) { console.warn('[cloud] sync.js 가 먼저 로드되어야 합니다.'); return; }
 
   // 자동 확인 주기는 두지 않습니다(6초 폴링 제거).
-  var PUSH_DEBOUNCE_MS = 2000;      // 카드를 고치고 손을 뗀 뒤 2초 조용하면 1회 업로드
+  var PUSH_DEBOUNCE_MS = 800;       // 카드를 고치고 손을 뗀 뒤 0.8초 조용하면 1회 업로드
   var FOCUS_PULL_GAP_MS = 30000;    // 탭을 빠르게 오갈 때 같은 확인이 반복되지 않도록 하는 최소 간격
-  var VERSION = '1.3';
+  var VERSION = '1.4';
 
   var store = {
     getItem: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -247,7 +247,14 @@
   }
 
   function onLocalChange() {
-    if (!sync.isReady()) return;
+    if (!sync.isReady()) {
+      if (!S.warnedOfflineSave) {
+        S.warnedOfflineSave = true;
+        toast('⚠️ 클라우드 동기화가 꺼져 있어 이 기기에만 저장됐습니다. GitHub에 올리려면 상단 동기화를 켜주세요.');
+      }
+      return;
+    }
+    S.warnedOfflineSave = false;
     var text = boardJson();
     if (!text) return;
     if (hashStr(text) === S.lastPushedHash) return;
@@ -304,6 +311,13 @@
     window.addEventListener('focus', pullOnReturn);
     window.addEventListener('online', function () { toast('☁️ 인터넷 연결됨 — 동기화 재개'); S.lastCheckAt = 0; pullOnReturn(); });
     window.addEventListener('offline', function () { updateBadge('error', '오프라인'); });
+    window.addEventListener('beforeunload', function (e) {
+      if (S.pushTimer || S.pushing) {
+        e.preventDefault();
+        e.returnValue = '아직 GitHub에 저장하는 중입니다. 잠시 후 닫아주세요.';
+        return e.returnValue;
+      }
+    });
 
     // 4) 시작 시: 원격이 더 최신이면 이 기기 데이터가 올라가지 않도록 먼저 내려받기 확인(1회)
     setTimeout(function () {
@@ -512,6 +526,15 @@
 
     forcePull: function () {
       if (!sync.isReady()) { setStatus('먼저 연결해 주세요.', 'err'); return; }
+      var curJson = boardJson();
+      var hasUnsynced = !!(S.pushTimer || S.pushing || (curJson && S.lastPushedHash && hashStr(curJson) !== S.lastPushedHash));
+      if (hasUnsynced) {
+        var ok = window.confirm('아직 GitHub에 올라가지 않은 새 수정(카드 추가 등)이 이 기기에 있습니다.\n지금 내려받으면 방금 고친 내용이 서버의 예전 기록으로 덮어써집니다.\n\n그래도 서버 기록으로 덮어쓸까요? (취소 후 [⬆ 지금 올리기]를 누르면 내 수정이 저장됩니다)');
+        if (!ok) {
+          setStatus('취소됨 — 이 기기 내용을 유지했습니다. [⬆ 지금 올리기]를 눌러 저장하세요.', 'info');
+          return;
+        }
+      }
       setStatus('내려받는 중…', 'info');
       pullNow(true).then(function (out) {
         if (out && out.action === 'apply') setStatus('✅ 서버 기록으로 교체했습니다.', 'ok');

@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>원스텝서울 모바일 작업지시서</title>
+<style>
+  :root {
+    --bg: #f3f5f8;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #d1d5db;
+    --primary: #111827;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --ok: #059669;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+  }
+
+  /* 상단 앱바 */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #111827;
+    color: #fff;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  .topbar .btn-reset {
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 12px 12px 96px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #111827;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 4px;
+  }
+  input[type="text"], textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    background: #fff;
+    transition: border-color .15s;
+  }
+  input[type="text"]:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  textarea {
+    resize: vertical;
+    min-height: 76px;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 480px) {
+    .row-2 { grid-template-columns: 1fr; }
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-dark { background: #111827; color: #fff; }
+  .btn-outline { background: #fff; color: #374151; border: 1.5px solid var(--border); }
+  .btn-mini {
+    background: #f3f4f6;
+    color: #374151;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .parse-status {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ok);
+    min-height: 18px;
+  }
+
+  /* 사진 첨부 리스트 */
+  .photo-upload-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 14px;
+    border: 2px dashed #93c5fd;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .photo-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .photo-item {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #f9fafb;
+    display: flex;
+    flex-direction: column;
+  }
+  .photo-item img {
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    display: block;
+    background: #e5e7eb;
+  }
+  .photo-item-body {
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .photo-item-body input {
+    padding: 5px 7px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .photo-item-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .photo-item-actions button {
+    flex: 1;
+    padding: 4px 0;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .photo-item-actions .del {
+    color: var(--danger);
+    border-color: #fecaca;
+    background: #fef2f2;
+  }
+
+  /* A4 미리보기 영역 */
+  .preview-wrap {
+    background: #e5e7eb;
+    padding: 10px;
+    border-radius: 12px;
+    overflow-x: auto;
+  }
+  .a4-sheet {
+    width: 100%;
+    max-width: 794px;
+    aspect-ratio: 210 / 297;
+    margin: 0 auto;
+    background: #fff;
+    color: #000;
+    padding: 24px 26px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  @media (max-width: 600px) {
+    .a4-sheet {
+      padding: 14px 14px;
+      font-size: 11px;
+    }
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 3px solid #000;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+  .sheet-title {
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin: 0;
+  }
+  .sheet-meta {
+    font-size: 12px;
+    font-weight: 700;
+    color: #222;
+    text-align: right;
+  }
+  @media (max-width: 600px) {
+    .sheet-title { font-size: 16px; }
+    .sheet-meta { font-size: 10px; }
+  }
+
+  .info-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+    table-layout: fixed;
+  }
+  .info-table th, .info-table td {
+    border: 1.5px solid #000;
+    padding: 6px 8px;
+    vertical-align: middle;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .info-table th {
+    background: #f0f0f0;
+    font-weight: 800;
+    text-align: center;
+    width: 17%;
+  }
+  .info-table td {
+    font-weight: 600;
+    width: 33%;
+  }
+  .info-table td.big {
+    font-size: 15px;
+    font-weight: 900;
+  }
+  @media (max-width: 600px) {
+    .info-table th, .info-table td { padding: 4px 5px; }
+    .info-table td.big { font-size: 12.5px; }
+  }
+
+  .work-box {
+    border: 1.5px solid #000;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+  .work-box-head {
+    background: #f0f0f0;
+    border-bottom: 1.5px solid #000;
+    padding: 4px 8px;
+    font-weight: 800;
+    font-size: 12.5px;
+  }
+  .work-box-body {
+    padding: 7px 9px;
+    white-space: pre-wrap;
+    font-weight: 700;
+    font-size: 13.5px;
+    line-height: 1.45;
+    min-height: 36px;
+  }
+  @media (max-width: 600px) {
+    .work-box-head { font-size: 11px; padding: 3px 6px; }
+    .work-box-body { font-size: 11.5px; padding: 5px 6px; min-height: 26px; }
+  }
+
+  .photo-section {
+    flex: 1 1 auto;
+    min-height: 0;
+    border: 1.5px solid #000;
+    display: flex;
+    flex-direction: column;
+  }
+  .photo-section-head {
+    background: #f0f0f0;
+    border-bottom: 1.5px solid #000;
+    padding: 4px 8px;
+    font-weight: 800;
+    font-size: 12.5px;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+  }
+  .photo-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 6px;
+    display: grid;
+    gap: 6px;
+  }
+  .photo-cell {
+    border: 1px solid #bbb;
+    background: #fafafa;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+  .photo-cell img {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    object-fit: contain;
+    display: block;
+    background: #fff;
+  }
+  .photo-caption {
+    background: #f3f4f6;
+    border-top: 1px solid #d1d5db;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .photo-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9ca3af;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  /* 하단 고정 액션바 */
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid #e5e7eb;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: center;
+  }
+  .bottom-bar-inner {
+    width: 100%;
+    max-width: 820px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 0.9fr;
+    gap: 8px;
+  }
+  .bottom-bar .btn {
+    padding: 12px 8px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  @media (max-width: 480px) {
+    .bottom-bar .btn { font-size: 12.5px; padding: 11px 4px; }
+  }
+
+  /* 인쇄 전용 스타일 */
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+  @media print {
+    body {
+      background: #fff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .topbar, .editor-area, .bottom-bar, .preview-title-bar {
+      display: none !important;
+    }
+    .container {
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .card.preview-card {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: transparent !important;
+    }
+    .preview-wrap {
+      background: #fff !important;
+      padding: 0 !important;
+      border-radius: 0 !important;
+      overflow: visible !important;
+    }
+    .a4-sheet {
+      width: 194mm !important;
+      height: 281mm !important;
+      max-width: none !important;
+      aspect-ratio: auto !important;
+      padding: 4mm !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      font-size: 11pt !important;
+      page-break-inside: avoid;
+    }
+    .sheet-title { font-size: 18pt !important; }
+    .sheet-meta { font-size: 9.5pt !important; }
+    .info-table td.big { font-size: 13pt !important; }
+    .work-box-head { font-size: 10pt !important; }
+    .work-box-body { font-size: 11pt !important; }
+    .photo-section-head { font-size: 10pt !important; }
+    .info-table th, .work-box-head, .photo-section-head {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      background: #efefef !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📋 원스텝서울 작업지시서</h1>
+  <button type="button" class="btn-reset" onclick="resetAll()">🔄 새로 작성</button>
+</div>
+
+<div class="container">
+  <div class="editor-area">
+    <!-- 1. 공지 붙여넣기 -->
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">1. 카톡 공지 붙여넣기</h2>
+        <span class="badge">자동 입력</span>
+      </div>
+      <div class="field">
+        <textarea id="inpNotice" placeholder="카톡 공지 생성기에서 복사한 내용을 여기에 붙여넣으면 상호·담당자·연락처·주소·작업내용·특이사항이 바로 들어갑니다." oninput="onNoticeInput()" onpaste="setTimeout(onNoticeInput, 20)"></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" onclick="parseNoticeText()">⚡ 고객정보 바로 채우기</button>
+        <button type="button" class="btn btn-outline" onclick="pasteFromClipboard()">📋 클립보드 붙여넣기</button>
+        <button type="button" class="btn btn-outline" onclick="clearNotice()">비우기</button>
+      </div>
+      <div id="parseStatus" class="parse-status"></div>
+    </div>
+
+    <!-- 2. 고객정보 및 작업내용 확인/수정 -->
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">2. 고객정보 · 작업내용 확인</h2>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label><span>상호 (현장명)</span></label>
+          <input type="text" id="fBiz" placeholder="예: 251217-홍길동간판" oninput="syncAndSave()">
+        </div>
+        <div class="field">
+          <label>
+            <span>시공 예정일 / 시간</span>
+            <button type="button" class="btn-mini" onclick="setTodayDate()">오늘</button>
+          </label>
+          <input type="text" id="fDate" placeholder="예: 12/18(목) 오전 9시" oninput="syncAndSave()">
+        </div>
+      </div>
+      <div class="row-2" style="margin-top:8px;">
+        <div class="field">
+          <label><span>담당자</span></label>
+          <input type="text" id="fManager" placeholder="예: 홍길동님" oninput="syncAndSave()">
+        </div>
+        <div class="field">
+          <label><span>연락처</span></label>
+          <input type="text" id="fPhone" placeholder="예: 010-0000-0000" oninput="syncAndSave()">
+        </div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label><span>현장 주소</span></label>
+        <input type="text" id="fAddr" placeholder="예: 서울시 마포구 ..." oninput="syncAndSave()">
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label><span>작업 내용</span></label>
+        <textarea id="fWork" placeholder="예: 1. 전면 채널간판 3000×600 설치&#10;2. 유리 썬팅 시공" oninput="syncAndSave()"></textarea>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label><span>특이사항 (시공팀 전달사항)</span></label>
+        <textarea id="fNote" style="min-height:56px;" placeholder="예: 스카이차 진입 필요 / 주차장 입구 협소 (비우면 인쇄 시 사진 칸이 더 넓어집니다)" oninput="syncAndSave()"></textarea>
+      </div>
+    </div>
+
+    <!-- 3. 현장사진 첨부 -->
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">3. 현장사진 첨부</h2>
+        <span class="badge" id="photoCountBadge">0장</span>
+      </div>
+      <label class="photo-upload-btn" for="photoInput">
+        <span>📷 현장사진 선택하기 (1장 · 2장 · 여러 장)</span>
+      </label>
+      <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="handlePhotos(this.files)">
+      <div id="photoList" class="photo-list"></div>
+    </div>
+  </div>
+
+  <!-- 4. A4 미리보기 -->
+  <div class="card preview-card">
+    <div class="card-head preview-title-bar">
+      <h2 class="card-title">4. A4 출력 미리보기 (1페이지 자동 맞춤)</h2>
+      <span class="badge" id="layoutBadge">사진 없음</span>
+    </div>
+    <div class="preview-wrap">
+      <div id="a4Sheet" class="a4-sheet">
+        <div class="sheet-header">
+          <h1 class="sheet-title">원스텝서울 작업지시서</h1>
+          <div class="sheet-meta" id="pMeta"></div>
+        </div>
+
+        <table class="info-table">
+          <tr>
+            <th>상 호</th>
+            <td class="big" id="pBiz">-</td>
+            <th>시공일시</th>
+            <td id="pDate">-</td>
+          </tr>
+          <tr>
+            <th>담 당 자</th>
+            <td id="pManager">-</td>
+            <th>연 락 처</th>
+            <td class="big" id="pPhone">-</td>
+          </tr>
+          <tr>
+            <th>현장주소</th>
+            <td colspan="3" class="big" id="pAddr">-</td>
+          </tr>
+        </table>
+
+        <div class="work-box">
+          <div class="work-box-head">작업 내용</div>
+          <div class="work-box-body" id="pWork">-</div>
+        </div>
+
+        <div class="work-box" id="pNoteBox">
+          <div class="work-box-head">특이사항</div>
+          <div class="work-box-body" id="pNote">-</div>
+        </div>
+
+        <div class="photo-section">
+          <div class="photo-section-head">
+            <span>현장 사진</span>
+            <span id="pPhotoLabel">0장</span>
+          </div>
+          <div class="photo-grid" id="pPhotoGrid">
+            <div class="photo-empty">현장사진을 첨부하면 여기에 크기에 맞춰 자동으로 들어갑니다.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 하단 고정 출력 바 -->
+<div class="bottom-bar">
+  <div class="bottom-bar-inner">
+    <button type="button" class="btn btn-primary" onclick="downloadPdf()">📄 PDF 파일 저장</button>
+    <button type="button" class="btn btn-dark" onclick="window.print()">🖨️ 인쇄하기</button>
+    <button type="button" class="btn btn-outline" onclick="downloadJpg()">🖼️ 이미지 저장</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  var STORAGE_KEY = 'onestep_work_order_v1';
+  var photos = []; // { dataUrl, w, h, caption }
+
+  function $(id) { return document.getElementById(id); }
+
+  function getTodayStr() {
+    var d = new Date();
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    var w = ['일','월','화','수','목','금','토'][d.getDay()];
+    return y + '.' + m + '.' + day + '(' + w + ')';
+  }
+
+  window.setTodayDate = function() {
+    $('fDate').value = getTodayStr();
+    syncAndSave();
+  };
+
+  window.clearNotice = function() {
+    $('inpNotice').value = '';
+    $('parseStatus').textContent = '';
+  };
+
+  window.pasteFromClipboard = async function() {
+    try {
+      var txt = await navigator.clipboard.readText();
+      if (txt) {
+        $('inpNotice').value = txt;
+        parseNoticeText();
+      } else {
+        $('parseStatus').textContent = '클립보드가 비어 있습니다. 입력칸을 길게 눌러 붙여넣기 해주세요.';
+      }
+    } catch (e) {
+      $('parseStatus').textContent = '입력칸을 길게 눌러 직접 붙여넣기 해주세요.';
+      $('inpNotice').focus();
+    }
+  };
+
+  window.onNoticeInput = function() {
+    var txt = $('inpNotice').value.trim();
+    if (txt.indexOf('상호') !== -1 || txt.indexOf('연락처') !== -1 || txt.indexOf('주소') !== -1) {
+      parseNoticeText();
+    }
+  };
+
+  window.parseNoticeText = function() {
+    var raw = $('inpNotice').value;
+    if (!raw || !raw.trim()) {
+      $('parseStatus').textContent = '붙여넣은 공지 내용이 없습니다.';
+      return;
+    }
+
+    var lines = raw.replace(/\r\n/g, '\n').split('\n');
+    var biz = '', mgr = '', phone = '', addr = '';
+    var workLines = [], noteLines = [];
+    var section = ''; // 'work', 'note', 'skip'
+
+    function isDivider(line) {
+      return /^[-=_*]{4,}\s*$/.test(line.trim());
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var trimmed = line.trim();
+
+      if (trimmed === '***** 신규' || trimmed.indexOf('★세금계산서') === 0) {
+        continue;
+      }
+
+      // 섹션 헤더 판별
+      if (/^\[작업\s*내용\]/.test(trimmed)) { section = 'work'; continue; }
+      if (/^\[특이\s*사항\]/.test(trimmed)) { section = 'note'; continue; }
+      if (/^\[(견적|입금|안내)/.test(trimmed)) { section = 'skip'; continue; }
+
+      if (isDivider(trimmed)) {
+        continue;
+      }
+
+      if (section === 'skip') {
+        // 상단 기본정보가 뒤에 나오지 않는 한 건너뜀
+        continue;
+      }
+
+      if (section === 'work') {
+        workLines.push(line);
+        continue;
+      }
+      if (section === 'note') {
+        noteLines.push(line);
+        continue;
+      }
+
+      // 기본 정보 키-값 파싱
+      var m;
+      if ((m = trimmed.match(/^(?:상호|업체명|매장명|현장명)\s*[:：]\s*(.*)$/))) {
+        biz = m[1].trim();
+      } else if ((m = trimmed.match(/^(?:담당자|고객명|성함)\s*[:：]\s*(.*)$/))) {
+        mgr = m[1].trim();
+      } else if ((m = trimmed.match(/^(?:연락처|전화번호|핸드폰)\s*[:：]\s*(.*)$/))) {
+        phone = m[1].trim();
+      } else if ((m = trimmed.match(/^(?:주소|현장주소)\s*[:：]\s*(.*)$/))) {
+        addr = m[1].trim();
+      }
+    }
+
+    function cleanBlock(arr) {
+      var s = arr.join('\n').trim();
+      return s.replace(/\n{3,}/g, '\n\n');
+    }
+
+    var count = 0;
+    if (biz) { $('fBiz').value = biz; count++; }
+    if (mgr) { $('fManager').value = mgr; count++; }
+    if (phone) { $('fPhone').value = phone; count++; }
+    if (addr) { $('fAddr').value = addr; count++; }
+    var workStr = cleanBlock(workLines);
+    var noteStr = cleanBlock(noteLines);
+    if (workStr) { $('fWork').value = workStr; count++; }
+    if (noteStr) { $('fNote').value = noteStr; count++; }
+
+    $('parseStatus').textContent = count > 0
+      ? '✅ 공지에서 ' + count + '개 항목을 자동으로 채웠습니다.'
+      : '인식된 항목이 없습니다. "상호 : ..." 형식인지 확인해 주세요.';
+
+    syncAndSave();
+  };
+
+  function chooseGridLayout(list) {
+    var n = list.length;
+    if (n === 0) return { cols: 1, rows: 1, label: '사진 없음' };
+    if (n === 1) return { cols: 1, rows: 1, label: '1장 크게' };
+    if (n === 2) {
+      var avgRatio = ((list[0].w / list[0].h) + (list[1].w / list[1].h)) / 2;
+      if (avgRatio > 1.15) {
+        return { cols: 1, rows: 2, label: '2장 위·아래' };
+      }
+      return { cols: 2, rows: 1, label: '2장 좌·우' };
+    }
+    if (n <= 4) return { cols: 2, rows: 2, label: n + '장 (2×2)' };
+    if (n <= 6) return { cols: 2, rows: 3, label: n + '장 (2×3)' };
+    var cols = 3;
+    var rows = Math.ceil(n / cols);
+    return { cols: cols, rows: rows, label: n + '장 (' + cols + '×' + rows + ')' };
+  }
+
+  function renderPreview() {
+    var biz = $('fBiz').value.trim();
+    var date = $('fDate').value.trim();
+    var mgr = $('fManager').value.trim();
+    var phone = $('fPhone').value.trim();
+    var addr = $('fAddr').value.trim();
+    var work = $('fWork').value.trim();
+    var note = $('fNote').value.trim();
+
+    $('pMeta').textContent = '작성일: ' + getTodayStr();
+    $('pBiz').textContent = biz || ' ';
+    $('pDate').textContent = date || ' ';
+    $('pManager').textContent = mgr || ' ';
+    $('pPhone').textContent = phone || ' ';
+    $('pAddr').textContent = addr || ' ';
+    $('pWork').textContent = work || ' ';
+
+    if (note) {
+      $('pNoteBox').style.display = 'block';
+      $('pNote').textContent = note;
+    } else {
+      $('pNoteBox').style.display = 'none';
+    }
+
+    var grid = $('pPhotoGrid');
+    var layout = chooseGridLayout(photos);
+    $('photoCountBadge').textContent = photos.length + '장';
+    $('pPhotoLabel').textContent = photos.length + '장';
+    $('layoutBadge').textContent = layout.label;
+
+    grid.innerHTML = '';
+    if (photos.length === 0) {
+      grid.style.gridTemplateColumns = '1fr';
+      grid.style.gridTemplateRows = '1fr';
+      var empty = document.createElement('div');
+      empty.className = 'photo-empty';
+      empty.textContent = '현장사진을 첨부하면 여기에 크기에 맞춰 자동으로 들어갑니다.';
+      grid.appendChild(empty);
+      return;
+    }
+
+    grid.style.gridTemplateColumns = 'repeat(' + layout.cols + ', minmax(0, 1fr))';
+    grid.style.gridTemplateRows = 'repeat(' + layout.rows + ', minmax(0, 1fr))';
+
+    photos.forEach(function(p) {
+      var cell = document.createElement('div');
+      cell.className = 'photo-cell';
+      var img = document.createElement('img');
+      img.src = p.dataUrl;
+      cell.appendChild(img);
+      if (p.caption && p.caption.trim()) {
+        var cap = document.createElement('div');
+        cap.className = 'photo-caption';
+        cap.textContent = p.caption.trim();
+        cell.appendChild(cap);
+      }
+      grid.appendChild(cell);
+    });
+  }
+
+  function renderPhotoList() {
+    var listEl = $('photoList');
+    listEl.innerHTML = '';
+    photos.forEach(function(p, idx) {
+      var item = document.createElement('div');
+      item.className = 'photo-item';
+
+      var img = document.createElement('img');
+      img.src = p.dataUrl;
+      item.appendChild(img);
+
+      var body = document.createElement('div');
+      body.className = 'photo-item-body';
+
+      var capInp = document.createElement('input');
+      capInp.type = 'text';
+      capInp.placeholder = '사진 메모 (예: 전면)';
+      capInp.value = p.caption || '';
+      capInp.oninput = function() {
+        photos[idx].caption = this.value;
+        renderPreview();
+      };
+      body.appendChild(capInp);
+
+      var actions = document.createElement('div');
+      actions.className = 'photo-item-actions';
+
+      var btnUp = document.createElement('button');
+      btnUp.type = 'button';
+      btnUp.textContent = '◀';
+      btnUp.disabled = idx === 0;
+      btnUp.onclick = function() {
+        var tmp = photos[idx - 1];
+        photos[idx - 1] = photos[idx];
+        photos[idx] = tmp;
+        renderPhotoList();
+        renderPreview();
+      };
+
+      var btnDown = document.createElement('button');
+      btnDown.type = 'button';
+      btnDown.textContent = '▶';
+      btnDown.disabled = idx === photos.length - 1;
+      btnDown.onclick = function() {
+        var tmp = photos[idx + 1];
+        photos[idx + 1] = photos[idx];
+        photos[idx] = tmp;
+        renderPhotoList();
+        renderPreview();
+      };
+
+      var btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'del';
+      btnDel.textContent = '삭제';
+      btnDel.onclick = function() {
+        photos.splice(idx, 1);
+        renderPhotoList();
+        renderPreview();
+      };
+
+      actions.appendChild(btnUp);
+      actions.appendChild(btnDown);
+      actions.appendChild(btnDel);
+      body.appendChild(actions);
+      item.appendChild(body);
+      listEl.appendChild(item);
+    });
+  }
+
+  function resizeImageFile(file) {
+    return new Promise(function(resolve) {
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        var img = new Image();
+        img.onload = function() {
+          var maxSide = 1600;
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          var scale = Math.min(1, maxSide / Math.max(w, h));
+          var tw = Math.round(w * scale);
+          var th = Math.round(h * scale);
+          var c = document.createElement('canvas');
+          c.width = tw;
+          c.height = th;
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, tw, th);
+          ctx.drawImage(img, 0, 0, tw, th);
+          resolve({
+            dataUrl: c.toDataURL('image/jpeg', 0.88),
+            w: tw,
+            h: th,
+            caption: ''
+          });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  window.handlePhotos = async function(fileList) {
+    if (!fileList || !fileList.length) return;
+    for (var i = 0; i < fileList.length; i++) {
+      var p = await resizeImageFile(fileList[i]);
+      photos.push(p);
+    }
+    $('photoInput').value = '';
+    renderPhotoList();
+    renderPreview();
+  };
+
+  window.syncAndSave = function() {
+    renderPreview();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        biz: $('fBiz').value,
+        date: $('fDate').value,
+        mgr: $('fManager').value,
+        phone: $('fPhone').value,
+        addr: $('fAddr').value,
+        work: $('fWork').value,
+        note: $('fNote').value
+      }));
+    } catch (e) {}
+  };
+
+  window.resetAll = function() {
+    if (!confirm('입력한 내용과 사진을 모두 비우고 새로 작성할까요?')) return;
+    $('inpNotice').value = '';
+    $('fBiz').value = '';
+    $('fDate').value = '';
+    $('fManager').value = '';
+    $('fPhone').value = '';
+    $('fAddr').value = '';
+    $('fWork').value = '';
+    $('fNote').value = '';
+    $('parseStatus').textContent = '';
+    photos = [];
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    renderPhotoList();
+    renderPreview();
+  };
+
+  /* ===== A4 고해상도 캔버스 렌더링 & 순수 JS PDF 생성 ===== */
+  function wrapText(ctx, text, maxWidth) {
+    var out = [];
+    var paragraphs = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    for (var p = 0; p < paragraphs.length; p++) {
+      var para = paragraphs[p];
+      if (!para) { out.push(''); continue; }
+      var line = '';
+      for (var i = 0; i < para.length; i++) {
+        var ch = para[i];
+        var test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+          out.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      if (line) out.push(line);
+    }
+    return out;
+  }
+
+  function loadImg(src) {
+    return new Promise(function(resolve) {
+      var img = new Image();
+      img.onload = function() { resolve(img); };
+      img.src = src;
+    });
+  }
+
+  async function renderA4Canvas() {
+    // A4 200dpi: 1654 x 2339
+    var W = 1654, H = 2339;
+    var PAD = 72;
+    var CW = W - PAD * 2;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    var fontBase = "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    var y = PAD;
+
+    // 1. 헤더
+    ctx.fillStyle = '#000000';
+    ctx.font = '900 52px ' + fontBase;
+    ctx.textBaseline = 'top';
+    ctx.fillText('원스텝서울 작업지시서', PAD, y);
+
+    ctx.font = '700 26px ' + fontBase;
+    ctx.textAlign = 'right';
+    ctx.fillText('작성일: ' + getTodayStr(), W - PAD, y + 22);
+    ctx.textAlign = 'left';
+
+    y += 70;
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#000000';
+    ctx.beginPath();
+    ctx.moveTo(PAD, y);
+    ctx.lineTo(W - PAD, y);
+    ctx.stroke();
+    y += 22;
+
+    // 2. 고객정보 표
+    var biz = $('fBiz').value.trim() || '-';
+    var date = $('fDate').value.trim() || '-';
+    var mgr = $('fManager').value.trim() || '-';
+    var phone = $('fPhone').value.trim() || '-';
+    var addr = $('fAddr').value.trim() || '-';
+
+    var colW1 = Math.round(CW * 0.16);
+    var colW2 = Math.round(CW * 0.34);
+    var colW3 = Math.round(CW * 0.16);
+    var colW4 = CW - colW1 - colW2 - colW3;
+
+    function drawCell(x, cy, w, h, text, isHead, isBig) {
+      ctx.fillStyle = isHead ? '#efefef' : '#ffffff';
+      ctx.fillRect(x, cy, w, h);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#000000';
+      ctx.strokeRect(x, cy, w, h);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = (isHead ? '800 ' : (isBig ? '900 ' : '700 ')) + (isBig ? 32 : 28) + 'px ' + fontBase;
+      var lines = wrapText(ctx, text, w - 28);
+      var lineH = isBig ? 40 : 35;
+      var totalH = lines.length * lineH;
+      var startY = cy + Math.max(10, (h - totalH) / 2);
+
+      for (var i = 0; i < lines.length; i++) {
+        if (isHead) {
+          ctx.textAlign = 'center';
+          ctx.fillText(lines[i], x + w / 2, startY + i * lineH);
+          ctx.textAlign = 'left';
+        } else {
+          ctx.fillText(lines[i], x + 16, startY + i * lineH);
+        }
+      }
+    }
+
+    function calcRowHeight(texts, widths, isBigList) {
+      var maxLines = 1;
+      for (var i = 0; i < texts.length; i++) {
+        ctx.font = (isBigList[i] ? '900 32px ' : '700 28px ') + fontBase;
+        var l = wrapText(ctx, texts[i], widths[i] - 28).length;
+        if (l > maxLines) maxLines = l;
+      }
+      return Math.max(66, maxLines * 40 + 26);
+    }
+
+    var r1H = calcRowHeight([biz, date], [colW2, colW4], [true, false]);
+    drawCell(PAD, y, colW1, r1H, '상 호', true, false);
+    drawCell(PAD + colW1, y, colW2, r1H, biz, false, true);
+    drawCell(PAD + colW1 + colW2, y, colW3, r1H, '시공일시', true, false);
+    drawCell(PAD + colW1 + colW2 + colW3, y, colW4, r1H, date, false, false);
+    y += r1H;
+
+    var r2H = calcRowHeight([mgr, phone], [colW2, colW4], [false, true]);
+    drawCell(PAD, y, colW1, r2H, '담 당 자', true, false);
+    drawCell(PAD + colW1, y, colW2, r2H, mgr, false, false);
+    drawCell(PAD + colW1 + colW2, y, colW3, r2H, '연 락 처', true, false);
+    drawCell(PAD + colW1 + colW2 + colW3, y, colW4, r2H, phone, false, true);
+    y += r2H;
+
+    var addrW = CW - colW1;
+    var r3H = calcRowHeight([addr], [addrW], [true]);
+    drawCell(PAD, y, colW1, r3H, '현장주소', true, false);
+    drawCell(PAD + colW1, y, addrW, r3H, addr, false, true);
+    y += r3H + 18;
+
+    // 3. 작업내용 / 특이사항 박스
+    function drawTextBox(title, bodyText) {
+      var headH = 48;
+      ctx.font = '700 29px ' + fontBase;
+      var lines = wrapText(ctx, bodyText || '-', CW - 36);
+      var lineH = 40;
+      var bodyH = Math.max(84, lines.length * lineH + 30);
+
+      ctx.fillStyle = '#efefef';
+      ctx.fillRect(PAD, y, CW, headH);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#000000';
+      ctx.strokeRect(PAD, y, CW, headH);
+      ctx.fillStyle = '#000000';
+      ctx.font = '800 26px ' + fontBase;
+      ctx.fillText(title, PAD + 16, y + 11);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(PAD, y + headH, CW, bodyH);
+      ctx.strokeRect(PAD, y + headH, CW, bodyH);
+      ctx.fillStyle = '#000000';
+      ctx.font = '700 29px ' + fontBase;
+      for (var i = 0; i < lines.length; i++) {
+        ctx.fillText(lines[i], PAD + 18, y + headH + 16 + i * lineH);
+      }
+      y += headH + bodyH + 18;
+    }
+
+    drawTextBox('작업 내용', $('fWork').value.trim());
+    var noteVal = $('fNote').value.trim();
+    if (noteVal) {
+      drawTextBox('특이사항', noteVal);
+    }
+
+    // 4. 현장 사진 영역 (남은 공간 전부 활용)
+    var remH = (H - PAD) - y;
+    if (remH < 240) remH = 240;
+
+    var pHeadH = 48;
+    ctx.fillStyle = '#efefef';
+    ctx.fillRect(PAD, y, CW, pHeadH);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#000000';
+    ctx.strokeRect(PAD, y, CW, pHeadH);
+    ctx.fillStyle = '#000000';
+    ctx.font = '800 26px ' + fontBase;
+    ctx.fillText('현장 사진', PAD + 16, y + 11);
+    ctx.textAlign = 'right';
+    ctx.fillText(photos.length + '장', W - PAD - 16, y + 11);
+    ctx.textAlign = 'left';
+
+    var bodyY = y + pHeadH;
+    var bodyH = remH - pHeadH;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(PAD, bodyY, CW, bodyH);
+    ctx.strokeRect(PAD, bodyY, CW, bodyH);
+
+    if (photos.length === 0) {
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '700 28px ' + fontBase;
+      ctx.textAlign = 'center';
+      ctx.fillText('첨부된 현장 사진이 없습니다.', PAD + CW / 2, bodyY + bodyH / 2 - 14);
+      ctx.textAlign = 'left';
+    } else {
+      var layout = chooseGridLayout(photos);
+      var gap = 18;
+      var innerX = PAD + gap;
+      var innerY = bodyY + gap;
+      var innerW = CW - gap * 2;
+      var innerH = bodyH - gap * 2;
+      var cellW = (innerW - gap * (layout.cols - 1)) / layout.cols;
+      var cellH = (innerH - gap * (layout.rows - 1)) / layout.rows;
+
+      for (var idx = 0; idx < photos.length; idx++) {
+        var r = Math.floor(idx / layout.cols);
+        var c = idx % layout.cols;
+        var cx = innerX + c * (cellW + gap);
+        var cy = innerY + r * (cellH + gap);
+
+        ctx.fillStyle = '#fafafa';
+        ctx.fillRect(cx, cy, cellW, cellH);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#bbbbbb';
+        ctx.strokeRect(cx, cy, cellW, cellH);
+
+        var hasCap = Boolean(photos[idx].caption && photos[idx].caption.trim());
+        var capH = hasCap ? 40 : 0;
+        var imgAreaH = cellH - capH - 12;
+        var imgAreaW = cellW - 12;
+
+        var imgObj = await loadImg(photos[idx].dataUrl);
+        var iw = imgObj.naturalWidth || imgObj.width;
+        var ih = imgObj.naturalHeight || imgObj.height;
+        var scale = Math.min(imgAreaW / iw, imgAreaH / ih);
+        var dw = iw * scale;
+        var dh = ih * scale;
+        var dx = cx + 6 + (imgAreaW - dw) / 2;
+        var dy = cy + 6 + (imgAreaH - dh) / 2;
+        ctx.drawImage(imgObj, dx, dy, dw, dh);
+
+        if (hasCap) {
+          ctx.fillStyle = '#f3f4f6';
+          ctx.fillRect(cx, cy + cellH - capH, cellW, capH);
+          ctx.strokeStyle = '#d1d5db';
+          ctx.strokeRect(cx, cy + cellH - capH, cellW, capH);
+          ctx.fillStyle = '#111827';
+          ctx.font = '800 22px ' + fontBase;
+          ctx.textAlign = 'center';
+          ctx.fillText(photos[idx].caption.trim(), cx + cellW / 2, cy + cellH - capH + 9);
+          ctx.textAlign = 'left';
+        }
+      }
+    }
+
+    return canvas;
+  }
+
+  function makePdfFromJpeg(jpegBytes, imgW, imgH) {
+    // A4 points: 595.28 x 841.89
+    var pw = '595.28';
+    var ph = '841.89';
+    var encoder = new TextEncoder();
+    var parts = [];
+    var offsets = [0];
+    var pos = 0;
+
+    function pushStr(s) {
+      var b = encoder.encode(s);
+      parts.push(b);
+      pos += b.length;
+    }
+    function pushBytes(b) {
+      parts.push(b);
+      pos += b.length;
+    }
+
+    pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+    offsets.push(pos);
+    pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    offsets.push(pos);
+    pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+    offsets.push(pos);
+    pushStr('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+
+    offsets.push(pos);
+    pushStr('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + imgW + ' /Height ' + imgH + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpegBytes.length + ' >>\nstream\n');
+    pushBytes(jpegBytes);
+    pushStr('\nendstream\nendobj\n');
+
+    var contentStream = 'q\n' + pw + ' 0 0 ' + ph + ' 0 0 cm\n/Im0 Do\nQ\n';
+    offsets.push(pos);
+    pushStr('5 0 obj\n<< /Length ' + contentStream.length + ' >>\nstream\n' + contentStream + 'endstream\nendobj\n');
+
+    var xrefPos = pos;
+    pushStr('xref\n0 ' + offsets.length + '\n');
+    pushStr('0000000000 65535 f \n');
+    for (var i = 1; i < offsets.length; i++) {
+      pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+    }
+    pushStr('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF');
+
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  function buildFilename(ext) {
+    var biz = ($('fBiz').value.trim() || '현장').replace(/[\\/:*?"<>|\s]+/g, '_');
+    var d = new Date();
+    var tag = String(d.getFullYear()).slice(-2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    return '작업지시서_' + biz + '_' + tag + '.' + ext;
+  }
+
+  function triggerDownload(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  window.downloadPdf = async function() {
+    var canvas = await renderA4Canvas();
+    var dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    var b64 = dataUrl.split(',')[1];
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var pdfBlob = makePdfFromJpeg(bytes, canvas.width, canvas.height);
+    triggerDownload(pdfBlob, buildFilename('pdf'));
+  };
+
+  window.downloadJpg = async function() {
+    var canvas = await renderA4Canvas();
+    canvas.toBlob(function(blob) {
+      triggerDownload(blob, buildFilename('jpg'));
+    }, 'image/jpeg', 0.93);
+  };
+
+  // 초기 복원
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved) {
+      $('fBiz').value = saved.biz || '';
+      $('fDate').value = saved.date || '';
+      $('fManager').value = saved.mgr || '';
+      $('fPhone').value = saved.phone || '';
+      $('fAddr').value = saved.addr || '';
+      $('fWork').value = saved.work || '';
+      $('fNote').value = saved.note || '';
+    }
+  } catch (e) {}
+
+  renderPreview();
+})();
+</script>
+</body>
+</html>
