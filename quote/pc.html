@@ -563,6 +563,155 @@ body {
   margin-top: 4px;
 }
 
+/* 빠른 세트 & 첫 화면 이윤율 바 */
+.quick-control-box {
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  border: 1.5px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.quick-control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.quick-control-row + .quick-control-row {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #cbd5e1;
+}
+.quick-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bundle-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+.bundle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 1.5px solid #3b82f6;
+  color: #1e40af;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.bundle-chip:hover {
+  background: #2563eb;
+  color: #fff;
+}
+.bundle-del-btn {
+  background: none;
+  border: none;
+  color: #dc2626;
+  font-weight: 900;
+  cursor: pointer;
+  padding: 0 3px;
+  font-size: 13px;
+}
+.sector-order-bar {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  align-items: center;
+}
+.sector-order-bar.open { display: flex; }
+.sector-order-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #f59e0b;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sector-order-chip button {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.price-edit-btn {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #475569;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: 6px;
+}
+.price-edit-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.profit-custom-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+.profit-custom-wrap input {
+  width: 58px;
+  padding: 5px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* MOBILE RESPONSIVE (PC·모바일 통합) */
+@media (max-width: 820px) {
+  body { padding: 10px; }
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .app-title-area h1 { font-size: 17px; flex-wrap: wrap; }
+  .header-actions { width: 100%; }
+  .header-actions .btn { flex: 1 1 calc(50% - 6px); justify-content: center; padding: 8px 10px; font-size: 12px; }
+  .studio-card { padding: 14px; }
+  .studio-card-header { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .grid-2 { grid-template-columns: 1fr !important; }
+  .preset-grid { grid-template-columns: 1fr !important; }
+  .profit-selector { flex-wrap: wrap; gap: 6px; }
+  .profit-btn { flex: 1 1 auto; text-align: center; padding: 7px 10px; font-size: 12.5px; }
+  .calc-summary-box { padding: 14px; }
+  .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .studio-table { min-width: 680px; }
+  .print-paper-container { overflow-x: auto; padding: 8px 0; }
+  .a4-sheet { min-width: 660px; padding: 14px; }
+}
+
 /* PRINT MEDIA */
 @media print {
   body {
@@ -675,21 +824,50 @@ body {
     </div>
   </section>
 
-  <!-- 2. 단가표 프리셋 라이브러리 -->
+  <!-- 2. 단가표 프리셋 라이브러리 & 첫 화면 이윤율/빠른세트 -->
   <section class="studio-card">
+    <!-- 첫 화면 빠른 세트 & 이윤율 바로 조절 -->
+    <div class="quick-control-box">
+      <div class="quick-control-row">
+        <div class="quick-label">💰 회사 이윤율</div>
+        <div class="profit-selector" id="topProfitSelector" style="margin:0; flex:1;">
+          <button type="button" class="profit-btn" data-rate="0" onclick="setProfitRate(0, this)">0%</button>
+          <button type="button" class="profit-btn" data-rate="0.05" onclick="setProfitRate(0.05, this)">5%</button>
+          <button type="button" class="profit-btn" data-rate="0.1" onclick="setProfitRate(0.10, this)">10%</button>
+          <button type="button" class="profit-btn" data-rate="0.15" onclick="setProfitRate(0.15, this)">15%</button>
+          <button type="button" class="profit-btn" data-rate="0.2" onclick="setProfitRate(0.20, this)">20% (기본)</button>
+          <button type="button" class="profit-btn" data-rate="0.25" onclick="setProfitRate(0.25, this)">25%</button>
+          <span class="profit-custom-wrap">
+            <input type="number" id="customProfitInput" min="0" max="200" step="1" placeholder="직접" onchange="setCustomProfitRate(this.value)">
+            <span style="font-size:12px; font-weight:700;">%</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="quick-control-row">
+        <div class="quick-label">⚡ 빠른 세트 (원클릭 추가)</div>
+        <div id="bundleList" class="bundle-list"></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentAsBundle()">💾 현재 품목을 세트로 저장</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleBundleEdit()">⚙️ 세트 편집</button>
+        </div>
+      </div>
+    </div>
+
     <div class="studio-card-header">
       <div class="studio-card-title">
         <span>⚡ 2. 원클릭 마스터 단가표 품목 추가</span>
       </div>
-      <span style="font-size:12px; color:var(--text-muted)">클릭하면 아래 견적 품목에 즉시 추가됩니다</span>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleSectorOrderBar()">↕️ 섹터 순서 변경</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="resetCustomPrices()">↺ 기본 단가 복원</button>
+      </div>
     </div>
 
-    <div class="catalog-tabs">
-      <button class="cat-tab-btn active" onclick="switchPresetTab('all', this)">전체 보기</button>
-      <button class="cat-tab-btn" onclick="switchPresetTab('천갈이 이벤트', this)">🏷️ 천갈이 이벤트</button>
-      <button class="cat-tab-btn" onclick="switchPresetTab('자주 쓰는 간판', this)">⭐ 자주 쓰는 간판</button>
-      <button class="cat-tab-btn" onclick="switchPresetTab('시공 & 크레인', this)">🏗️ 시공 & 크레인</button>
-      <button class="cat-tab-btn" onclick="switchPresetTab('부자재 & 기타', this)">💡 부자재 & 조명</button>
+    <div id="sectorOrderBar" class="sector-order-bar"></div>
+
+    <div id="catalogTabs" class="catalog-tabs">
+      <!-- Generated by JS -->
     </div>
 
     <div id="presetGrid" class="preset-grid">
@@ -738,13 +916,14 @@ body {
           <h4 style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text-secondary);">⚙️ 이윤율 및 할인 적용 정책</h4>
           
           <div class="form-group" style="margin-bottom:12px;">
-            <label class="form-label">회사 이윤율 선택 (원스텝서울 기준)</label>
-            <div class="profit-selector">
-              <button class="profit-btn" onclick="setProfitRate(0, this)">0%</button>
-              <button class="profit-btn" onclick="setProfitRate(0.05, this)">5%</button>
-              <button class="profit-btn active" onclick="setProfitRate(0.10, this)">10% (기본)</button>
-              <button class="profit-btn" onclick="setProfitRate(0.15, this)">15%</button>
-              <button class="profit-btn" onclick="setProfitRate(0.20, this)">20% (3천만↑)</button>
+            <label class="form-label">회사 이윤율 선택 (원스텝서울 기준 · 위쪽과 연동)</label>
+            <div class="profit-selector" id="bottomProfitSelector">
+              <button type="button" class="profit-btn" data-rate="0" onclick="setProfitRate(0, this)">0%</button>
+              <button type="button" class="profit-btn" data-rate="0.05" onclick="setProfitRate(0.05, this)">5%</button>
+              <button type="button" class="profit-btn" data-rate="0.1" onclick="setProfitRate(0.10, this)">10%</button>
+              <button type="button" class="profit-btn" data-rate="0.15" onclick="setProfitRate(0.15, this)">15%</button>
+              <button type="button" class="profit-btn" data-rate="0.2" onclick="setProfitRate(0.20, this)">20% (기본)</button>
+              <button type="button" class="profit-btn" data-rate="0.25" onclick="setProfitRate(0.25, this)">25%</button>
             </div>
           </div>
 
@@ -978,13 +1157,88 @@ body {
 <div id="toast" class="toast-msg"></div>
 
 <script>
-// Catalog Preset Data from Excel
-const CATALOG_PRESETS = [{"cat": "천갈이 이벤트", "name": "천갈이(이벤트가)", "spec": "1m이상~3m미만", "unit": "헤배", "price": 290000, "note": "2개 일때는 10% 할인"}, {"cat": "천갈이 이벤트", "name": "천갈이(이벤트가)", "spec": "3m이상~5m미만", "unit": "헤배", "price": 390000, "note": ""}, {"cat": "천갈이 이벤트", "name": "천갈이(이벤트가)", "spec": "5m이상~8m미만", "unit": "헤배", "price": 490000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "철거 및 폐기물", "spec": "기존 간판 철거 + 현장 폐기물 처리", "unit": "식", "price": 100000, "note": "기본 선택"}, {"cat": "자주 쓰는 간판", "name": "천갈이 원단", "spec": "돌출은 양쪽 면적 계산", "unit": "헤배", "price": 12000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "조명 신규 플렉스", "spec": "전구색 요청 시 1.4배", "unit": "헤배", "price": 75000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "실사 (유리 시트 전체)", "spec": "캘지/패트지/엠보/돔보컷팅/에칭", "unit": "헤배", "price": 12000, "note": "사각재단 포함"}, {"cat": "자주 쓰는 간판", "name": "채널 간판 (조명용)", "spec": "H=400mm 미만 기준 (LED포함)", "unit": "개", "price": 80000, "note": "한글 1.3배 / 금속 1.5배 / 골드·전후광 2배"}, {"cat": "자주 쓰는 간판", "name": "채널 기성바", "spec": "3000mm 미만", "unit": "개", "price": 150000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "채널 기성바", "spec": "3000mm 이상~", "unit": "개", "price": 200000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "고무 스카시 / 포맥스", "spec": "H=500mm 미만 기준", "unit": "개", "price": 10000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "고무 스카시 / 포맥스", "spec": "H=500mm 이상", "unit": "개", "price": 14000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "기타항목", "spec": "현장 추가·기타 잡비", "unit": "식", "price": 50000, "note": ""}, {"cat": "시공 & 크레인", "name": "전문시공인", "spec": "대형채널 or 갈바 3m이상 시공", "unit": "인", "price": 300000, "note": "기본 1인"}, {"cat": "시공 & 크레인", "name": "특수차량(스카이)", "spec": "2~3층 작업 기준", "unit": "식", "price": 300000, "note": "반나절/일정 협의"}, {"cat": "시공 & 크레인", "name": "특수차량(스카이)", "spec": "4층 이상 작업 기준", "unit": "식", "price": 400000, "note": ""}, {"cat": "시공 & 크레인", "name": "특수차량(스카이)", "spec": "고층 작업 기준", "unit": "식", "price": 600000, "note": ""}, {"cat": "시공 & 크레인", "name": "시공 난이도 추가", "spec": "천갈이 + 다중 시트 시공 등", "unit": "식", "price": 70000, "note": ""}, {"cat": "시공 & 크레인", "name": "디자인 및 도안", "spec": "현장 시안 및 출력용 도안", "unit": "식", "price": 50000, "note": "기본 1식"}, {"cat": "시공 & 크레인", "name": "현장 전체 도장", "spec": "특수 프라이머 + 지정색 도장", "unit": "식", "price": 400000, "note": ""}, {"cat": "부자재 & 기타", "name": "조명 교체 (형광등/LED)", "spec": "기존 등 탈거 후 신규 교체", "unit": "개", "price": 7000, "note": ""}, {"cat": "부자재 & 기타", "name": "조명 교체 (전구색)", "spec": "전구색 웜 화이트", "unit": "개", "price": 11000, "note": ""}, {"cat": "부자재 & 기타", "name": "비조명 신규 플렉스", "spec": "프레임 + 비조명 원단", "unit": "헤배", "price": 55000, "note": ""}, {"cat": "부자재 & 기타", "name": "조명 돌출간판 (양면)", "spec": "1m * 1m 기준 (발통 포함)", "unit": "헤배", "price": 130000, "note": ""}, {"cat": "부자재 & 기타", "name": "패트지_UV", "spec": "UV 고해상도 출력", "unit": "헤배", "price": 11000, "note": "사각재단 포함"}, {"cat": "부자재 & 기타", "name": "현수막/텐트천_솔벤", "spec": "솔벤 출력 (3헤배이상 6,000원)", "unit": "헤배", "price": 13000, "note": "후가공 포함"}, {"cat": "부자재 & 기타", "name": "A/L 타카채널 (조명용)", "spec": "h:800mm 미만 (LED포함)", "unit": "개", "price": 110000, "note": ""}, {"cat": "부자재 & 기타", "name": "SMPS 정류기", "spec": "60W ~ 300W 방수형", "unit": "개", "price": 50000, "note": ""}, {"cat": "부자재 & 기타", "name": "SMPS 정류기", "spec": "400W ~ 500W 대용량", "unit": "개", "price": 100000, "note": ""}, {"cat": "부자재 & 기타", "name": "LED 투광기", "spec": "외부 간접조명", "unit": "개", "price": 90000, "note": ""}, {"cat": "부자재 & 기타", "name": "LED 형광등 (바)", "spec": "1m당 4개 소요 기준", "unit": "개", "price": 25000, "note": ""}, {"cat": "부자재 & 기타", "name": "디지털 간판 타이머", "spec": "자동 점소등 일체형", "unit": "개", "price": 90000, "note": ""}, {"cat": "부자재 & 기타", "name": "포인트간판 신규-기성", "spec": "사각/원형 (400*400mm)", "unit": "개", "price": 120000, "note": "양면 기준"}, {"cat": "부자재 & 기타", "name": "포인트간판 덧방", "spec": "기존 프레임 시트 덧방", "unit": "개", "price": 80000, "note": ""}, {"cat": "부자재 & 기타", "name": "아크릴 디자인 간판", "spec": "600*250mm 기준", "unit": "식", "price": 300000, "note": ""}, {"cat": "부자재 & 기타", "name": "금속 배경 간판", "spec": "갈바륨 프레임 + 분체도장", "unit": "헤배", "price": 180000, "note": ""}, {"cat": "부자재 & 기타", "name": "오사이 간판", "spec": "오사이 규격 채널", "unit": "식", "price": 390000, "note": ""}, {"cat": "부자재 & 기타", "name": "고정형 어닝", "spec": "가로 1m당", "unit": "m", "price": 300000, "note": ""}, {"cat": "부자재 & 기타", "name": "어닝 천갈이", "spec": "국산 수입 고급원단", "unit": "헤배", "price": 30000, "note": ""}];
+// Catalog Preset Data from Excel ('철거 및 폐기물'은 시공 & 크레인 섹터로 이동)
+const CATALOG_PRESETS = [{"cat": "천갈이 이벤트", "name": "천갈이(이벤트가)", "spec": "1m이상~3m미만", "unit": "헤배", "price": 290000, "note": "2개 일때는 10% 할인"}, {"cat": "천갈이 이벤트", "name": "천갈이(이벤트가)", "spec": "3m이상~5m미만", "unit": "헤배", "price": 390000, "note": ""}, {"cat": "천갈이 이벤트", "name": "천갈이(이벤트가)", "spec": "5m이상~8m미만", "unit": "헤배", "price": 490000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "천갈이 원단", "spec": "돌출은 양쪽 면적 계산", "unit": "헤배", "price": 12000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "조명 신규 플렉스", "spec": "전구색 요청 시 1.4배", "unit": "헤배", "price": 75000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "실사 (유리 시트 전체)", "spec": "캘지/패트지/엠보/돔보컷팅/에칭", "unit": "헤배", "price": 12000, "note": "사각재단 포함"}, {"cat": "자주 쓰는 간판", "name": "채널 간판 (조명용)", "spec": "H=400mm 미만 기준 (LED포함)", "unit": "개", "price": 80000, "note": "한글 1.3배 / 금속 1.5배 / 골드·전후광 2배"}, {"cat": "자주 쓰는 간판", "name": "채널 기성바", "spec": "3000mm 미만", "unit": "개", "price": 150000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "채널 기성바", "spec": "3000mm 이상~", "unit": "개", "price": 200000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "고무 스카시 / 포맥스", "spec": "H=500mm 미만 기준", "unit": "개", "price": 10000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "고무 스카시 / 포맥스", "spec": "H=500mm 이상", "unit": "개", "price": 14000, "note": ""}, {"cat": "자주 쓰는 간판", "name": "기타항목", "spec": "현장 추가·기타 잡비", "unit": "식", "price": 50000, "note": ""}, {"cat": "시공 & 크레인", "name": "철거 및 폐기물", "spec": "기존 간판 철거 + 현장 폐기물 처리", "unit": "식", "price": 100000, "note": "기본 선택"}, {"cat": "시공 & 크레인", "name": "전문시공인", "spec": "대형채널 or 갈바 3m이상 시공", "unit": "인", "price": 300000, "note": "기본 1인"}, {"cat": "시공 & 크레인", "name": "특수차량(스카이)", "spec": "2~3층 작업 기준", "unit": "식", "price": 300000, "note": "반나절/일정 협의"}, {"cat": "시공 & 크레인", "name": "특수차량(스카이)", "spec": "4층 이상 작업 기준", "unit": "식", "price": 400000, "note": ""}, {"cat": "시공 & 크레인", "name": "특수차량(스카이)", "spec": "고층 작업 기준", "unit": "식", "price": 600000, "note": ""}, {"cat": "시공 & 크레인", "name": "시공 난이도 추가", "spec": "천갈이 + 다중 시트 시공 등", "unit": "식", "price": 70000, "note": ""}, {"cat": "시공 & 크레인", "name": "디자인 및 도안", "spec": "현장 시안 및 출력용 도안", "unit": "식", "price": 50000, "note": "기본 1식"}, {"cat": "시공 & 크레인", "name": "현장 전체 도장", "spec": "특수 프라이머 + 지정색 도장", "unit": "식", "price": 400000, "note": ""}, {"cat": "부자재 & 기타", "name": "조명 교체 (형광등/LED)", "spec": "기존 등 탈거 후 신규 교체", "unit": "개", "price": 7000, "note": ""}, {"cat": "부자재 & 기타", "name": "조명 교체 (전구색)", "spec": "전구색 웜 화이트", "unit": "개", "price": 11000, "note": ""}, {"cat": "부자재 & 기타", "name": "비조명 신규 플렉스", "spec": "프레임 + 비조명 원단", "unit": "헤배", "price": 55000, "note": ""}, {"cat": "부자재 & 기타", "name": "조명 돌출간판 (양면)", "spec": "1m * 1m 기준 (발통 포함)", "unit": "헤배", "price": 130000, "note": ""}, {"cat": "부자재 & 기타", "name": "패트지_UV", "spec": "UV 고해상도 출력", "unit": "헤배", "price": 11000, "note": "사각재단 포함"}, {"cat": "부자재 & 기타", "name": "현수막/텐트천_솔벤", "spec": "솔벤 출력 (3헤배이상 6,000원)", "unit": "헤배", "price": 13000, "note": "후가공 포함"}, {"cat": "부자재 & 기타", "name": "A/L 타카채널 (조명용)", "spec": "h:800mm 미만 (LED포함)", "unit": "개", "price": 110000, "note": ""}, {"cat": "부자재 & 기타", "name": "SMPS 정류기", "spec": "60W ~ 300W 방수형", "unit": "개", "price": 50000, "note": ""}, {"cat": "부자재 & 기타", "name": "SMPS 정류기", "spec": "400W ~ 500W 대용량", "unit": "개", "price": 100000, "note": ""}, {"cat": "부자재 & 기타", "name": "LED 투광기", "spec": "외부 간접조명", "unit": "개", "price": 90000, "note": ""}, {"cat": "부자재 & 기타", "name": "LED 형광등 (바)", "spec": "1m당 4개 소요 기준", "unit": "개", "price": 25000, "note": ""}, {"cat": "부자재 & 기타", "name": "디지털 간판 타이머", "spec": "자동 점소등 일체형", "unit": "개", "price": 90000, "note": ""}, {"cat": "부자재 & 기타", "name": "포인트간판 신규-기성", "spec": "사각/원형 (400*400mm)", "unit": "개", "price": 120000, "note": "양면 기준"}, {"cat": "부자재 & 기타", "name": "포인트간판 덧방", "spec": "기존 프레임 시트 덧방", "unit": "개", "price": 80000, "note": ""}, {"cat": "부자재 & 기타", "name": "아크릴 디자인 간판", "spec": "600*250mm 기준", "unit": "식", "price": 300000, "note": ""}, {"cat": "부자재 & 기타", "name": "금속 배경 간판", "spec": "갈바륨 프레임 + 분체도장", "unit": "헤배", "price": 180000, "note": ""}, {"cat": "부자재 & 기타", "name": "오사이 간판", "spec": "오사이 규격 채널", "unit": "식", "price": 390000, "note": ""}, {"cat": "부자재 & 기타", "name": "고정형 어닝", "spec": "가로 1m당", "unit": "m", "price": 300000, "note": ""}, {"cat": "부자재 & 기타", "name": "어닝 천갈이", "spec": "국산 수입 고급원단", "unit": "헤배", "price": 30000, "note": ""}];
+
+const PROFIT_KEY = 'onestep_quote_last_profit_v1';
+const SECTOR_ORDER_KEY = 'onestep_quote_sector_order_v1';
+const CUSTOM_PRICE_KEY = 'onestep_quote_custom_prices_v1';
+const BUNDLE_KEY = 'onestep_quote_bundles_v1';
+
+const DEFAULT_SECTOR_ORDER = ['자주 쓰는 간판', '천갈이 이벤트', '시공 & 크레인', '부자재 & 기타'];
+const DEFAULT_BUNDLES = [
+  {
+    name: '1. 채널 기본',
+    items: [
+      { name: '채널 간판 (조명용)', spec: 'H=400mm 미만 기준 (LED포함)', unit: '개', qty: 1, price: 80000, note: '한글 1.3배 / 금속 1.5배 / 골드·전후광 2배' },
+      { name: '철거 및 폐기물', spec: '기존 간판 철거 + 현장 폐기물 처리', unit: '식', qty: 1, price: 100000, note: '기본 선택' },
+      { name: '특수차량(스카이)', spec: '2~3층 작업 기준', unit: '식', qty: 1, price: 300000, note: '반나절/일정 협의' }
+    ]
+  },
+  {
+    name: '2. 플렉스 기본',
+    items: [
+      { name: '조명 신규 플렉스', spec: '전구색 요청 시 1.4배', unit: '헤배', qty: 1, price: 75000, note: '' },
+      { name: '철거 및 폐기물', spec: '기존 간판 철거 + 현장 폐기물 처리', unit: '식', qty: 1, price: 100000, note: '기본 선택' },
+      { name: '특수차량(스카이)', spec: '2~3층 작업 기준', unit: '식', qty: 1, price: 300000, note: '반나절/일정 협의' }
+    ]
+  },
+  {
+    name: '3. 천갈이 기본',
+    items: [
+      { name: '천갈이 원단', spec: '돌출은 양쪽 면적 계산', unit: '헤배', qty: 1, price: 12000, note: '' },
+      { name: '시공 난이도 추가', spec: '천갈이 + 다중 시트 시공 등', unit: '식', qty: 1, price: 70000, note: '' }
+    ]
+  }
+];
+
+function loadSavedProfitRate() {
+  try {
+    const v = localStorage.getItem(PROFIT_KEY);
+    if (v !== null && !isNaN(parseFloat(v))) return parseFloat(v);
+  } catch (e) {}
+  return 0.20; // 최초 디폴트 20%
+}
+
+function getSectorOrder() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SECTOR_ORDER_KEY) || 'null');
+    if (Array.isArray(raw) && raw.length === DEFAULT_SECTOR_ORDER.length) return raw;
+  } catch (e) {}
+  return DEFAULT_SECTOR_ORDER.slice();
+}
+
+function getCustomPrices() {
+  try {
+    return JSON.parse(localStorage.getItem(CUSTOM_PRICE_KEY) || '{}') || {};
+  } catch (e) { return {}; }
+}
+
+function getPresetKey(item) {
+  return item.cat + '||' + item.name + '||' + (item.spec || '');
+}
+
+function getEffectivePrice(item) {
+  const custom = getCustomPrices();
+  const k = getPresetKey(item);
+  return (typeof custom[k] === 'number' && !isNaN(custom[k])) ? custom[k] : item.price;
+}
+
+function getBundles() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(BUNDLE_KEY) || 'null');
+    if (Array.isArray(raw)) return raw;
+  } catch (e) {}
+  return DEFAULT_BUNDLES.map(b => ({ name: b.name, items: b.items.slice() }));
+}
+
+let currentCatFilter = 'all';
+let bundleEditMode = false;
 
 // State
 let quoteItems = [];
 
-let profitRate = 0.10;
+let profitRate = loadSavedProfitRate();
 let discountApplied = false;
 let customDiscount = 0;
 
@@ -1016,12 +1270,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const today = new Date().toISOString().split('T')[0];
   document.getElementById("quoteDate").value = today;
   document.getElementById('payAccount').value = getAccount();
-  // 새로 열 때는 항상 빈 견적서로 시작 (이전 작성 내역 복원 안 함)
+  // 새로 열 때는 항상 빈 견적서로 시작 (이전 작성 내역 복원 안 함), 단 이윤율·단가·섹터순서·세트는 기억
   try { localStorage.removeItem("onestep_sign_quote_state"); } catch (e) {}
-  renderPresetCatalog('all');
+  syncProfitButtonsUI();
+  renderBundleList();
+  renderCatalogTabs();
+  renderSectorOrderBar();
+  renderPresetCatalog(currentCatFilter);
   renderItemsTable();
   updateAll();
 });
+
+const CAT_ICONS = {
+  '천갈이 이벤트': '🏷️',
+  '자주 쓰는 간판': '⭐',
+  '시공 & 크레인': '🏗️',
+  '부자재 & 기타': '💡'
+};
 
 // Render Preset Catalog
 const CAT_COLORS = {
@@ -1031,14 +1296,69 @@ const CAT_COLORS = {
   '부자재 & 기타': { border: '#059669', bg: '#ecfdf5', badge: '#047857', label: '부자재·조명' }
 };
 
+function renderCatalogTabs() {
+  const wrap = document.getElementById('catalogTabs');
+  if (!wrap) return;
+  const order = getSectorOrder();
+  let html = `<button class="cat-tab-btn ${currentCatFilter === 'all' ? 'active' : ''}" onclick="switchPresetTab('all', this)">전체 보기</button>`;
+  order.forEach(cat => {
+    const icon = CAT_ICONS[cat] || '📁';
+    html += `<button class="cat-tab-btn ${currentCatFilter === cat ? 'active' : ''}" onclick="switchPresetTab('${cat}', this)">${icon} ${cat}</button>`;
+  });
+  wrap.innerHTML = html;
+}
+
+function toggleSectorOrderBar() {
+  const bar = document.getElementById('sectorOrderBar');
+  if (!bar) return;
+  bar.classList.toggle('open');
+  renderSectorOrderBar();
+}
+
+function renderSectorOrderBar() {
+  const bar = document.getElementById('sectorOrderBar');
+  if (!bar) return;
+  const order = getSectorOrder();
+  bar.innerHTML = '<span style="font-size:12px; font-weight:800; color:#92400e;">섹터 순서:</span>' + order.map((cat, i) => `
+    <div class="sector-order-chip">
+      <span>${i + 1}. ${cat}</span>
+      <button type="button" ${i === 0 ? 'disabled' : ''} onclick="moveSector(${i}, -1)">◀</button>
+      <button type="button" ${i === order.length - 1 ? 'disabled' : ''} onclick="moveSector(${i}, 1)">▶</button>
+    </div>
+  `).join('');
+}
+
+function moveSector(idx, dir) {
+  const order = getSectorOrder();
+  const target = idx + dir;
+  if (target < 0 || target >= order.length) return;
+  const tmp = order[idx];
+  order[idx] = order[target];
+  order[target] = tmp;
+  try { localStorage.setItem(SECTOR_ORDER_KEY, JSON.stringify(order)); } catch (e) {}
+  renderSectorOrderBar();
+  renderCatalogTabs();
+  renderPresetCatalog(currentCatFilter);
+}
+
 function renderPresetCatalog(catFilter) {
+  currentCatFilter = catFilter;
   const container = document.getElementById("presetGrid");
   container.innerHTML = "";
-  
-  CATALOG_PRESETS.forEach(item => {
+
+  const order = getSectorOrder();
+  const sortedPresets = CATALOG_PRESETS.slice().sort((a, b) => {
+    const ia = order.indexOf(a.cat);
+    const ib = order.indexOf(b.cat);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  sortedPresets.forEach(item => {
     if (catFilter !== 'all' && item.cat !== catFilter) return;
     const cc = CAT_COLORS[item.cat] || { border: '#cbd5e1', bg: '#ffffff', badge: '#475569', label: item.cat };
-    
+    const effPrice = getEffectivePrice(item);
+    const itemWithPrice = Object.assign({}, item, { price: effPrice });
+
     const card = document.createElement("div");
     card.className = "preset-item-card";
     card.style.borderLeft = "5px solid " + cc.border;
@@ -1048,17 +1368,130 @@ function renderPresetCatalog(catFilter) {
         <span style="display:inline-block; width:fit-content; font-size:10px; font-weight:800; color:#fff; background:${cc.badge}; padding:1px 6px; border-radius:4px; margin-bottom:2px;">${cc.label}</span>
         <span class="preset-name">${item.name}</span>
         <span class="preset-meta">${item.spec ? item.spec : item.cat} · ${item.unit}</span>
-        <span class="preset-price">${item.price.toLocaleString()}원</span>
+        <span class="preset-price">${effPrice.toLocaleString()}원
+          <button type="button" class="price-edit-btn" onclick='editPresetPrice(${JSON.stringify(item)})'>✏️ 단가</button>
+        </span>
       </div>
-      <button class="btn btn-outline btn-sm" onclick='addItemFromPreset(${JSON.stringify(item)})'>+ 추가</button>
+      <button class="btn btn-outline btn-sm" onclick='addItemFromPreset(${JSON.stringify(itemWithPrice)})'>+ 추가</button>
     `;
     container.appendChild(card);
   });
 }
 
+function editPresetPrice(item) {
+  const cur = getEffectivePrice(item);
+  const input = prompt(`"${item.name}" (${item.spec || item.cat}) 기본 단가 수정\n숫자만 입력하세요 (현재: ${cur.toLocaleString()}원)`, cur);
+  if (input === null) return;
+  const num = parseInt(String(input).replace(/[^0-9]/g, ''), 10);
+  if (isNaN(num)) return alert("올바른 숫자를 입력해 주세요.");
+  const custom = getCustomPrices();
+  custom[getPresetKey(item)] = num;
+  try { localStorage.setItem(CUSTOM_PRICE_KEY, JSON.stringify(custom)); } catch (e) {}
+  renderPresetCatalog(currentCatFilter);
+  showToast(`"${item.name}" 기본 단가가 ${num.toLocaleString()}원으로 저장되었습니다.`);
+}
+
+function resetCustomPrices() {
+  if (!confirm("수정한 기본 단가를 모두 원래 엑셀 단가표로 되돌릴까요?")) return;
+  try { localStorage.removeItem(CUSTOM_PRICE_KEY); } catch (e) {}
+  renderPresetCatalog(currentCatFilter);
+  showToast("기본 단가가 복원되었습니다.");
+}
+
+function renderBundleList() {
+  const wrap = document.getElementById('bundleList');
+  if (!wrap) return;
+  const bundles = getBundles();
+  wrap.innerHTML = '';
+  bundles.forEach((b, idx) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'bundle-chip';
+    chip.innerHTML = `<span>${b.name} (${b.items.length})</span>` + (bundleEditMode ? `<span class="bundle-del-btn" data-del="${idx}">✕</span>` : '');
+    chip.onclick = function(e) {
+      if (e.target && e.target.getAttribute('data-del') !== null) {
+        e.stopPropagation();
+        deleteBundle(idx);
+        return;
+      }
+      if (bundleEditMode) {
+        renameBundle(idx);
+        return;
+      }
+      applyBundle(idx);
+    };
+    wrap.appendChild(chip);
+  });
+}
+
+function applyBundle(idx) {
+  const bundles = getBundles();
+  const b = bundles[idx];
+  if (!b) return;
+  b.items.forEach(it => {
+    quoteItems.push({
+      no: quoteItems.length + 1,
+      name: it.name,
+      spec: it.spec || '',
+      unit: it.unit || '식',
+      qty: it.qty || 1,
+      price: it.price || 0,
+      note: it.note || ''
+    });
+  });
+  renderItemsTable();
+  updateAll();
+  showToast(`⚡ "${b.name}" 세트 (${b.items.length}개 품목)가 추가되었습니다.`);
+}
+
+function saveCurrentAsBundle() {
+  if (quoteItems.length === 0) {
+    alert("먼저 아래 견적 품목에 저장할 항목들을 추가해 주세요!");
+    return;
+  }
+  const name = prompt("저장할 세트 이름을 입력하세요 (예: 1. 채널 풀세트)");
+  if (!name || !name.trim()) return;
+  const bundles = getBundles();
+  bundles.push({
+    name: name.trim(),
+    items: quoteItems.map(it => ({
+      name: it.name, spec: it.spec, unit: it.unit, qty: it.qty, price: it.price, note: it.note
+    }))
+  });
+  try { localStorage.setItem(BUNDLE_KEY, JSON.stringify(bundles)); } catch (e) {}
+  renderBundleList();
+  showToast(`💾 "${name.trim()}" 세트가 저장되었습니다.`);
+}
+
+function toggleBundleEdit() {
+  bundleEditMode = !bundleEditMode;
+  renderBundleList();
+  showToast(bundleEditMode ? "세트 편집 모드: 클릭하면 이름 변경, ✕ 누르면 삭제됩니다." : "세트 편집 모드 종료");
+}
+
+function renameBundle(idx) {
+  const bundles = getBundles();
+  if (!bundles[idx]) return;
+  const next = prompt("세트 새 이름 (현재: " + bundles[idx].name + ")", bundles[idx].name);
+  if (!next || !next.trim()) return;
+  bundles[idx].name = next.trim();
+  try { localStorage.setItem(BUNDLE_KEY, JSON.stringify(bundles)); } catch (e) {}
+  renderBundleList();
+}
+
+function deleteBundle(idx) {
+  const bundles = getBundles();
+  if (!bundles[idx]) return;
+  if (!confirm(`"${bundles[idx].name}" 세트를 삭제할까요?`)) return;
+  bundles.splice(idx, 1);
+  try { localStorage.setItem(BUNDLE_KEY, JSON.stringify(bundles)); } catch (e) {}
+  renderBundleList();
+}
+
 function switchPresetTab(cat, btn) {
+  currentCatFilter = cat;
   document.querySelectorAll(".cat-tab-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
+  if (btn) btn.classList.add("active");
   renderPresetCatalog(cat);
 }
 
@@ -1160,13 +1593,32 @@ function updateItemField(idx, field, value) {
   updateAll();
 }
 
+function syncProfitButtonsUI() {
+  document.querySelectorAll(".profit-btn").forEach(b => {
+    const r = parseFloat(b.getAttribute("data-rate"));
+    if (!isNaN(r) && Math.abs(r - profitRate) < 0.0001) {
+      b.classList.add("active");
+    } else {
+      b.classList.remove("active");
+    }
+  });
+  const inp = document.getElementById("customProfitInput");
+  if (inp) inp.value = Math.round(profitRate * 100);
+}
+
 function setProfitRate(rate, btn) {
   profitRate = rate;
-  document.querySelectorAll(".profit-btn").forEach(b => b.classList.remove("active"));
-  if (btn) btn.classList.add("active");
+  try { localStorage.setItem(PROFIT_KEY, String(rate)); } catch (e) {}
+  syncProfitButtonsUI();
   discountApplied = false;
   customDiscount = 0;
   updateAll();
+}
+
+function setCustomProfitRate(val) {
+  const num = parseFloat(val);
+  if (isNaN(num) || num < 0) return;
+  setProfitRate(num / 100);
 }
 
 // Official OneStep Discount: ROUNDUP(total, -5) - 10000
