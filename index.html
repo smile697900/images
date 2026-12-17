@@ -2532,7 +2532,10 @@
 
       </div>
       <div class="modal-footer">
-        <button type="button" id="btnDeleteCard" class="btn-danger" style="display:none;">🗑️ 삭제</button>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" id="btnDeleteCard" class="btn-danger" style="display:none;">🗑️ 삭제</button>
+          <button type="button" id="btnWorkOrderFromCard" class="btn-secondary" onclick="openWorkOrderFromModal()" style="background:#0ea5e9; color:#fff; border-color:#0284c7;">📋 작업지시서</button>
+        </div>
         <div style="display:flex; gap:8px;">
           <button type="button" id="btnCancelModal">취소</button>
           <button type="button" id="btnSaveCard" class="btn-primary">저장 완료</button>
@@ -6289,6 +6292,55 @@
       saveData();
       renderBoard(document.getElementById('searchInput').value);
       showToast('섹션이 삭제되었습니다.');
+    }
+
+    function openWorkOrderFromModal() {
+      const biz = (document.getElementById('cardStoreName').value || '').trim();
+      const mgr = (document.getElementById('cardClientName').value || '').trim();
+      const phone = (document.getElementById('cardPhone').value || '').trim();
+      const addr = (document.getElementById('cardAddress').value || '').trim();
+      const installDate = (document.getElementById('cardInstallDateInput').value || '').trim();
+      const signType = (document.getElementById('cardSignType').value || '').trim();
+      const signTypeEtc = (document.getElementById('cardSignTypeEtc').value || '').trim();
+      const signLabel = signType === '기타' ? (signTypeEtc || '기타') : signType;
+      const notes = (document.getElementById('cardNotesInput').value || '').trim();
+      const asNote = (document.getElementById('cardAsInput').value || '').trim();
+
+      let workLines = [];
+      if (signLabel) workLines.push('간판 종류: ' + signLabel);
+      if (notes) workLines.push(notes);
+
+      let dateStr = '';
+      if (installDate) {
+        const d = new Date(installDate + 'T00:00:00');
+        const w = ['일','월','화','수','목','금','토'][d.getDay()] || '';
+        dateStr = installDate.replace(/-/g, '.') + (w ? '(' + w + ')' : '');
+      }
+
+      try {
+        localStorage.removeItem('onestep_work_order_transfer_images_v1');
+        if (Array.isArray(currentCardImages) && currentCardImages.length > 0) {
+          const imgs = currentCardImages.slice(0, 6).map(function(img) {
+            return { dataUrl: typeof img === 'string' ? img : (img && img.dataUrl) || '', caption: '' };
+          }).filter(function(x) { return !!x.dataUrl; });
+          if (imgs.length > 0) {
+            localStorage.setItem('onestep_work_order_transfer_images_v1', JSON.stringify(imgs));
+          }
+        }
+      } catch (e) {}
+
+      const payload = {
+        source: 'workflow',
+        biz: biz,
+        mgr: mgr,
+        phone: phone,
+        addr: addr,
+        date: dateStr,
+        work: workLines.join('\n'),
+        note: asNote
+      };
+      const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
+      window.open('work-order/#data=' + encoded, '_blank');
     }
 
     // Modal Create & Edit
