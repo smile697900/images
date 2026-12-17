@@ -6306,9 +6306,40 @@
       const notes = (document.getElementById('cardNotesInput').value || '').trim();
       const asNote = (document.getElementById('cardAsInput').value || '').trim();
 
+      const isDiv = function(l) {
+        return /^[-=_*~─━═┄┅┈┉╌╍│┃—–·•▪▫□■◆◇○●★☆▶▷◀◁]{3,}$/.test(String(l || '').replace(/\s+/g, ''));
+      };
+
       let workLines = [];
-      if (signLabel) workLines.push('간판 종류: ' + signLabel);
-      if (notes) workLines.push(notes);
+      let noteLines = [];
+      if (/\[작업\s*내용\]|\[특이\s*사항\]/.test(notes)) {
+        let sec = '';
+        notes.replace(/\r\n/g, '\n').split('\n').forEach(function(line) {
+          const t = line.trim();
+          if (isDiv(t)) return;
+          if (/^\[작업\s*내용\]/.test(t)) { sec = 'work'; return; }
+          if (/^\[특이\s*사항\]/.test(t)) {
+            sec = 'note';
+            const rest = t.replace(/^\[특이\s*사항\]\s*/, '').trim();
+            if (rest) noteLines.push(rest);
+            return;
+          }
+          if (/^\[(견적|입금|안내)/.test(t)) { sec = 'skip'; return; }
+          if (sec === 'work') workLines.push(line);
+          else if (sec === 'note') noteLines.push(line);
+        });
+      } else if (notes) {
+        notes.replace(/\r\n/g, '\n').split('\n').forEach(function(line) {
+          if (!isDiv(line)) workLines.push(line);
+        });
+      }
+
+      if (signLabel && workLines.length === 0) {
+        workLines.push('간판 종류: ' + signLabel);
+      } else if (signLabel && workLines.length > 0 && !/\[작업\s*내용\]/.test(notes)) {
+        workLines.unshift('간판 종류: ' + signLabel);
+      }
+      if (asNote) noteLines.push('[AS] ' + asNote);
 
       let dateStr = '';
       if (installDate) {
@@ -6317,17 +6348,9 @@
         dateStr = installDate.replace(/-/g, '.') + (w ? '(' + w + ')' : '');
       }
 
-      try {
-        localStorage.removeItem('onestep_work_order_transfer_images_v1');
-        if (Array.isArray(currentCardImages) && currentCardImages.length > 0) {
-          const imgs = currentCardImages.slice(0, 6).map(function(img) {
-            return { dataUrl: typeof img === 'string' ? img : (img && img.dataUrl) || '', caption: '' };
-          }).filter(function(x) { return !!x.dataUrl; });
-          if (imgs.length > 0) {
-            localStorage.setItem('onestep_work_order_transfer_images_v1', JSON.stringify(imgs));
-          }
-        }
-      } catch (e) {}
+      const imgsToSend = Array.isArray(currentCardImages) ? currentCardImages.slice(0, 6).map(function(img) {
+        return { dataUrl: typeof img === 'string' ? img : (img && img.dataUrl) || '', caption: '' };
+      }).filter(function(x) { return !!x.dataUrl; }) : [];
 
       const payload = {
         source: 'workflow',
@@ -6336,11 +6359,31 @@
         phone: phone,
         addr: addr,
         date: dateStr,
-        work: workLines.join('\n'),
-        note: asNote
+        work: workLines.join('\n').trim(),
+        note: noteLines.join('\n').trim()
       };
       const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
-      window.open('work-order/#data=' + encoded, '_blank');
+      const targetUrl = 'work-order/#data=' + encoded;
+
+      if (imgsToSend.length > 0 && window.indexedDB) {
+        try {
+          const req = indexedDB.open('onestep_transfer_db', 1);
+          req.onupgradeneeded = function(e) {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          };
+          req.onsuccess = function(e) {
+            const db = e.target.result;
+            const tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(imgsToSend, 'work_order_images');
+            tx.oncomplete = function() { window.open(targetUrl, '_blank'); };
+            tx.onerror = function() { window.open(targetUrl, '_blank'); };
+          };
+          req.onerror = function() { window.open(targetUrl, '_blank'); };
+          return;
+        } catch (e) {}
+      }
+      window.open(targetUrl, '_blank');
     }
 
     // Modal Create & Edit

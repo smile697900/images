@@ -1380,32 +1380,49 @@
     }
   } catch (e) {}
 
-  // 워크플로우 등에서 전달된 사진 자동 로드
-  try {
-    var rawImgs = localStorage.getItem('onestep_work_order_transfer_images_v1');
-    if (rawImgs) {
-      localStorage.removeItem('onestep_work_order_transfer_images_v1');
-      var imgList = JSON.parse(rawImgs);
-      if (Array.isArray(imgList) && imgList.length > 0) {
-        Promise.all(imgList.map(function(item) {
-          return new Promise(function(resolve) {
-            var src = typeof item === 'string' ? item : (item && item.dataUrl);
-            if (!src) return resolve(null);
-            var im = new Image();
-            im.onload = function() {
-              resolve({ dataUrl: src, w: im.naturalWidth || 800, h: im.naturalHeight || 600, caption: (item && item.caption) || '' });
-            };
-            im.onerror = function() { resolve(null); };
-            im.src = src;
-          });
-        })).then(function(loaded) {
-          loaded.forEach(function(p) { if (p) photos.push(p); });
-          if (photos.length > 0) {
-            renderPhotoThumbs();
-            renderPreview();
-          }
-        });
+  // 워크플로우 등에서 IndexedDB로 전달된 사진 자동 로드
+  function loadTransferredImages(imgList) {
+    if (!Array.isArray(imgList) || imgList.length === 0) return;
+    Promise.all(imgList.map(function(item) {
+      return new Promise(function(resolve) {
+        var src = typeof item === 'string' ? item : (item && item.dataUrl);
+        if (!src) return resolve(null);
+        var im = new Image();
+        im.onload = function() {
+          resolve({ dataUrl: src, w: im.naturalWidth || 800, h: im.naturalHeight || 600, caption: (item && item.caption) || '' });
+        };
+        im.onerror = function() { resolve(null); };
+        im.src = src;
+      });
+    })).then(function(loaded) {
+      loaded.forEach(function(p) { if (p) photos.push(p); });
+      if (photos.length > 0) {
+        renderPhotoThumbs();
+        renderPreview();
       }
+    });
+  }
+
+  try {
+    if (window.indexedDB) {
+      var req = indexedDB.open('onestep_transfer_db', 1);
+      req.onupgradeneeded = function(e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      };
+      req.onsuccess = function(e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains('kv')) return;
+        var tx = db.transaction('kv', 'readwrite');
+        var store = tx.objectStore('kv');
+        var getReq = store.get('work_order_images');
+        getReq.onsuccess = function() {
+          if (getReq.result) {
+            loadTransferredImages(getReq.result);
+            store.delete('work_order_images');
+          }
+        };
+      };
     }
   } catch (e) {}
 
