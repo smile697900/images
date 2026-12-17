@@ -2575,8 +2575,11 @@
         </div>
 
         <!-- 7. 사진 · 캡처 첨부 -->
-        <div class="form-group">
-          <label>사진 · 캡처 첨부 (여러 장 선택 가능)</label>
+        <div class="form-group" id="cardImgAttachGroup">
+          <label>사진 · 캡처 첨부 (여러 장 선택 · 드래그 앤 드랍 가능)</label>
+          <div id="cardImgDropZone" style="border:2px dashed #475569; border-radius:8px; padding:12px; text-align:center; color:#94a3b8; font-size:0.8rem; margin-bottom:8px; cursor:pointer; transition:all 0.15s;" onclick="document.getElementById('cardImagesInput').click()">
+            📥 여기에 사진을 끌어다 놓거나 클릭해서 첨부하세요 (여러 장 가능)
+          </div>
           <div class="attach-btns">
             <button type="button" class="btn-secondary" onclick="document.getElementById('cardImagesInput').click()">🖼 사진 선택</button>
             <button type="button" class="btn-secondary" onclick="document.getElementById('cardCameraInput').click()">📷 카메라</button>
@@ -4970,9 +4973,17 @@
         if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
         stop(e);
         const files = Array.from(e.dataTransfer.files);
+        const imgs = files.filter(function(f) { return /^image\//.test(f.type) || /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(f.name); });
+        // 카드 등록/수정 모달이 열려 있을 때는 현재 카드에 바로 사진 첨부!
+        const cardModalEl = document.getElementById('cardModal');
+        if (cardModalEl && cardModalEl.classList.contains('active') && imgs.length) {
+          await addImageFiles(imgs);
+          renderModalImagesGrid();
+          showToast('사진 ' + imgs.length + '장을 카드에 첨부했어요.');
+          return;
+        }
         const json = files.find(function(f) { return /\.json$/i.test(f.name) || /json/i.test(f.type); });
         if (json) { handleRestoreFile(json); return; }
-        const imgs = files.filter(function(f) { return /^image\//.test(f.type); });
         if (imgs.length) {
           openCaptureModal();
           await addCaptureFiles(imgs);
@@ -4987,6 +4998,33 @@
         } else {
           showToast('백업 JSON 또는 캡처 이미지 파일을 끌어다 놓아 주세요.');
         }
+      });
+
+      const cardImgZone = document.getElementById('cardImgDropZone');
+      const cardImgGroup = document.getElementById('cardImgAttachGroup');
+      [cardImgZone, cardImgGroup].forEach(function(el) {
+        if (!el) return;
+        el.addEventListener('dragover', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (cardImgZone) { cardImgZone.style.borderColor = '#38bdf8'; cardImgZone.style.background = 'rgba(56,189,248,0.12)'; cardImgZone.style.color = '#38bdf8'; }
+        });
+        el.addEventListener('dragleave', function(e) {
+          e.stopPropagation();
+          if (cardImgZone) { cardImgZone.style.borderColor = '#475569'; cardImgZone.style.background = 'transparent'; cardImgZone.style.color = '#94a3b8'; }
+        });
+        el.addEventListener('drop', async function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (cardImgZone) { cardImgZone.style.borderColor = '#475569'; cardImgZone.style.background = 'transparent'; cardImgZone.style.color = '#94a3b8'; }
+          if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+          const imgs = Array.from(e.dataTransfer.files).filter(function(f) { return /^image\//.test(f.type) || /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(f.name); });
+          if (imgs.length) {
+            await addImageFiles(imgs);
+            renderModalImagesGrid();
+            showToast('사진 ' + imgs.length + '장을 카드에 첨부했어요.');
+          }
+        });
       });
     }
 

@@ -1688,10 +1688,38 @@
     }
   } catch (e) {}
 
-  // 현장사진 드래그 앤 드랍 첨부 (파일 + 웹 이미지/워크플로우 보드 끌어오기 지원)
+  // 현장사진 드래그 앤 드랍 첨부 (파일 + 웹 이미지/워크플로우 보드 끌어오기 지원 + 문서 전체 폴백)
   (function bindPhotoDrop() {
     var dropCard = $('photoDropCard');
     var dropLabel = $('photoUploadLabel');
+
+    function handleDroppedData(dt) {
+      if (!dt) return;
+      if (dt.files && dt.files.length > 0) {
+        handlePhotos(dt.files);
+        return;
+      }
+      var plain = '';
+      try { plain = dt.getData('text/plain') || dt.getData('text/uri-list') || ''; } catch (err) {}
+      if (plain && plain.indexOf('data:image/') === 0) {
+        var im = new Image();
+        im.onload = function() {
+          photos.push({ dataUrl: plain, caption: '', w: im.naturalWidth, h: im.naturalHeight });
+          renderPhotoList();
+          renderPreview();
+        };
+        im.src = plain;
+      }
+    }
+
+    document.addEventListener('dragover', function(e) {
+      e.preventDefault();
+    });
+    document.addEventListener('drop', function(e) {
+      e.preventDefault();
+      handleDroppedData(e.dataTransfer);
+    });
+
     if (!dropCard) return;
 
     ['dragenter', 'dragover'].forEach(function(evtName) {
@@ -1713,23 +1741,7 @@
     });
 
     dropCard.addEventListener('drop', function(e) {
-      var dt = e.dataTransfer;
-      if (!dt) return;
-      if (dt.files && dt.files.length > 0) {
-        handlePhotos(dt.files);
-        return;
-      }
-      var plain = '';
-      try { plain = dt.getData('text/plain') || dt.getData('text/uri-list') || ''; } catch (err) {}
-      if (plain && plain.indexOf('data:image/') === 0) {
-        var im = new Image();
-        im.onload = function() {
-          photos.push({ dataUrl: plain, caption: '', w: im.naturalWidth, h: im.naturalHeight });
-          renderPhotoList();
-          renderPreview();
-        };
-        im.src = plain;
-      }
+      handleDroppedData(e.dataTransfer);
     });
   })();
 
