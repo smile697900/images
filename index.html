@@ -2418,15 +2418,15 @@
           </div>
         </div>
 
-        <!-- 1-1. 📏 실측 여부 (v6) -->
+        <!-- 1-1. 📏 실측 여부 -->
         <div class="form-row-2" style="background:#1e293b; padding:8px 12px; border-radius:6px; border:1px solid #334155; margin-top:10px;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#fbbf24; font-weight:700;">
+            <input type="checkbox" id="cardSurveyRequestedInput" style="width:16px; height:16px; accent-color:#f59e0b; cursor:pointer;">
+            📏 실측 요청
+          </label>
           <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#38bdf8; font-weight:700;">
             <input type="checkbox" id="cardSurveyDoneInput" style="width:16px; height:16px; accent-color:#0ea5e9; cursor:pointer;">
             📏 실측 완료
-          </label>
-          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#fbbf24; font-weight:700;">
-            <input type="checkbox" id="cardSurveyFeePaidInput" style="width:16px; height:16px; accent-color:#f59e0b; cursor:pointer;">
-            💰 실측비 3만 원 수령
           </label>
         </div>
 
@@ -6097,13 +6097,12 @@
           : '<div class="card-as-marker" title="이 카드는 A/S 섹션에 있습니다. ✏️에서 [AS 사항]을 적으면 카드 맨 앞에 크게 표시됩니다.">🛠️ A/S 접수 단계</div>';
       }
 
-      // 0-1. 📏 실측 여부 · 💰 미수금 배지 — AS 사항 바로 아래 (v6)
+      // 0-1. 📏 실측 여부 · 💰 미수금 배지 — AS 사항 바로 아래
       let surveyBadgeHtml = surveyState.done
-        ? '<span class="badge-survey done" title="현장 실측 완료">📏 실측완료</span>' +
-          (surveyState.feePaid
-            ? '<span class="badge-survey-fee" title="실측비 3만 원 수령 완료">실측비 3만✓</span>'
-            : '<span class="badge-survey-fee due" title="실측은 했지만 실측비 3만 원은 아직 수령 전입니다">실측비 3만 미수령</span>')
-        : '<span class="badge-survey todo" title="현장 실측 전 — ✏️에서 [📏 실측 완료]를 체크할 수 있습니다">📏 미실측</span>';
+        ? '<span class="badge-survey done" title="현장 실측 완료">📏 실측완료</span>'
+        : (surveyState.requested
+            ? '<span class="badge-survey-fee due" style="border-style:solid; border-color:#f59e0b;" title="현장 실측 요청됨">📏 실측 요청</span>'
+            : '');
       let collectBadgeHtml = '';
       if (collectState.yellow) {
         const tip = '정산 미완료 · 미수금 ' + formatNumber(collectState.gross) + '원' +
@@ -6576,8 +6575,8 @@
         document.getElementById('cardDateInput').value = card.date || getTodayYmd();
         document.getElementById('cardInstallDateInput').value = card.installDate || '';
         document.getElementById('cardUrgentInput').checked = !!card.urgent;
+        document.getElementById('cardSurveyRequestedInput').checked = !!card.surveyRequested;
         document.getElementById('cardSurveyDoneInput').checked = !!card.surveyDone;
-        document.getElementById('cardSurveyFeePaidInput').checked = !!card.surveyFeePaid;
         document.getElementById('cardClientName').value = card.clientName || '';
         document.getElementById('cardStoreName').value = card.storeName || '';
         document.getElementById('cardPhone').value = card.phone || '';
@@ -6621,8 +6620,8 @@
         document.getElementById('cardDateInput').value = getTodayYmd();
         document.getElementById('cardInstallDateInput').value = '';
         document.getElementById('cardUrgentInput').checked = false;
+        document.getElementById('cardSurveyRequestedInput').checked = false;
         document.getElementById('cardSurveyDoneInput').checked = false;
-        document.getElementById('cardSurveyFeePaidInput').checked = false;
         document.getElementById('cardClientName').value = '';
         document.getElementById('cardStoreName').value = '';
         document.getElementById('cardPhone').value = '';
@@ -6729,9 +6728,8 @@
       const dateVal = document.getElementById('cardDateInput').value || getTodayYmd();
       const installDateVal = document.getElementById('cardInstallDateInput').value || '';
       const urgentVal = document.getElementById('cardUrgentInput').checked;
-      const surveyFeePaidVal = document.getElementById('cardSurveyFeePaidInput').checked;
-      // 실측비를 받았으면 실측은 당연히 완료된 것
-      const surveyDoneVal = document.getElementById('cardSurveyDoneInput').checked || surveyFeePaidVal;
+      const surveyRequestedVal = document.getElementById('cardSurveyRequestedInput').checked;
+      const surveyDoneVal = document.getElementById('cardSurveyDoneInput').checked;
       const client = document.getElementById('cardClientName').value.trim();
       const store = document.getElementById('cardStoreName').value.trim();
       const phone = document.getElementById('cardPhone').value.trim();
@@ -6766,8 +6764,8 @@
           card.date = dateVal;
           card.installDate = installDateVal;
           card.urgent = urgentVal;
+          card.surveyRequested = surveyRequestedVal;
           card.surveyDone = surveyDoneVal;
-          card.surveyFeePaid = surveyFeePaidVal;
           card.clientName = client;
           card.storeName = store;
           card.phone = phone;
@@ -6794,8 +6792,8 @@
           columnId: colId,
           checked: false,
           urgent: urgentVal,
+          surveyRequested: surveyRequestedVal,
           surveyDone: surveyDoneVal,
-          surveyFeePaid: surveyFeePaidVal,
           date: dateVal,
           installDate: installDateVal,
           signType: signType,
@@ -7492,7 +7490,7 @@
     }
 
     function getSurveyState(card) {
-      return { done: !!card.surveyDone, feePaid: !!card.surveyFeePaid };
+      return { done: !!card.surveyDone, requested: !!card.surveyRequested };
     }
 
     // 정산 미완료 + 금액이 있는 카드 = 미수금.
@@ -7528,8 +7526,8 @@
       const s = getSurveyState(card);
       const c = getCollectionState(card, column && column.title, colIndex);
       const parts = [];
-      parts.push(s.done ? '실측완료 실측 완료' : '미실측 실측전 실측 전');
-      parts.push(s.feePaid ? '실측비수령 실측비 3만원 수령' : '실측비미수령');
+      if (s.done) parts.push('실측완료 실측 완료');
+      if (s.requested && !s.done) parts.push('실측요청 실측 요청');
       if (card.urgent) parts.push('긴급');
       if (c.yellow) parts.push('미수금 정산대기 ' + c.badgeText + (c.overdueDays > 0 ? ' 마감경과' : ''));
       if (c.taxPending) parts.push('계산서미발행 계산서 미발행');
