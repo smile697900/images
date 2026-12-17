@@ -731,6 +731,10 @@
         <input type="text" id="fAddr" placeholder="예: 서울시 마포구 ..." oninput="syncAndSave()">
       </div>
       <div class="field" style="margin-top:8px;">
+        <label><span>총 금액 (부가세 포함 등)</span></label>
+        <input type="text" id="fAmount" placeholder="예: 2,805,000원 (부가세 포함)" oninput="syncAndSave()">
+      </div>
+      <div class="field" style="margin-top:8px;">
         <label><span>작업 내용</span></label>
         <textarea id="fWork" placeholder="예: 1. 전면 채널간판 3000×600 설치&#10;2. 유리 썬팅 시공" oninput="syncAndSave()"></textarea>
       </div>
@@ -783,6 +787,10 @@
           <tr>
             <th>현장주소</th>
             <td colspan="3" class="big" id="pAddr">-</td>
+          </tr>
+          <tr>
+            <th>총 금 액</th>
+            <td colspan="3" class="big" id="pAmount">-</td>
           </tr>
         </table>
 
@@ -923,7 +931,7 @@
     }
 
     var lines = raw.replace(/\r\n/g, '\n').split('\n');
-    var biz = '', mgr = '', phone = '', addr = '';
+    var biz = '', mgr = '', phone = '', addr = '', amount = '';
     var workLines = [], noteLines = [];
     var section = ''; // 'work', 'note', 'skip'
 
@@ -951,7 +959,8 @@
       }
 
       if (section === 'skip') {
-        // 상단 기본정보가 뒤에 나오지 않는 한 건너뜀
+        var amSkip = trimmed.match(/^(?:총\s*견적|총\s*금액|총액)\s*[:：]\s*(.*)$/);
+        if (amSkip && !amount) amount = amSkip[1].trim();
         continue;
       }
 
@@ -974,6 +983,8 @@
         phone = m[1].trim();
       } else if ((m = trimmed.match(/^(?:주소|현장주소)\s*[:：]\s*(.*)$/))) {
         addr = m[1].trim();
+      } else if ((m = trimmed.match(/^(?:총\s*견적|총\s*금액|총액)\s*[:：]\s*(.*)$/))) {
+        amount = m[1].trim();
       }
     }
 
@@ -988,6 +999,7 @@
     if (mgr) { $('fManager').value = mgr; count++; }
     if (phone) { $('fPhone').value = phone; count++; }
     if (addr) { $('fAddr').value = addr; count++; }
+    if (amount) { $('fAmount').value = amount; count++; }
     var workStr = cleanBlock(workLines);
     var noteStr = cleanBlock(noteLines);
     if (workStr) { $('fWork').value = workStr; count++; }
@@ -1024,6 +1036,7 @@
     var mgr = $('fManager').value.trim();
     var phone = $('fPhone').value.trim();
     var addr = $('fAddr').value.trim();
+    var amount = $('fAmount').value.trim();
     var work = $('fWork').value.trim();
     var note = $('fNote').value.trim();
 
@@ -1033,6 +1046,7 @@
     $('pManager').textContent = mgr || ' ';
     $('pPhone').textContent = phone || ' ';
     $('pAddr').textContent = addr || ' ';
+    $('pAmount').textContent = amount || ' ';
     $('pWork').textContent = work || ' ';
 
     if (note) {
@@ -1222,6 +1236,7 @@
         mgr: $('fManager').value,
         phone: $('fPhone').value,
         addr: $('fAddr').value,
+        amount: $('fAmount').value,
         work: $('fWork').value,
         note: $('fNote').value
       }));
@@ -1236,6 +1251,7 @@
     $('fManager').value = '';
     $('fPhone').value = '';
     $('fAddr').value = '';
+    $('fAmount').value = '';
     $('fWork').value = '';
     $('fNote').value = '';
     $('parseStatus').textContent = '';
@@ -1318,6 +1334,7 @@
     var mgr = $('fManager').value.trim() || '-';
     var phone = $('fPhone').value.trim() || '-';
     var addr = $('fAddr').value.trim() || '-';
+    var amount = $('fAmount').value.trim() || '-';
 
     var colW1 = Math.round(CW * 0.16);
     var colW2 = Math.round(CW * 0.34);
@@ -1377,7 +1394,12 @@
     var r3H = calcRowHeight([addr], [addrW], [true]);
     drawCell(PAD, y, colW1, r3H, '현장주소', true, false);
     drawCell(PAD + colW1, y, addrW, r3H, addr, false, true);
-    y += r3H + 18;
+    y += r3H;
+
+    var r4H = calcRowHeight([amount], [addrW], [true]);
+    drawCell(PAD, y, colW1, r4H, '총 금 액', true, false);
+    drawCell(PAD + colW1, y, addrW, r4H, amount, false, true);
+    y += r4H + 18;
 
     // 3. 작업내용 / 특이사항 박스
     function drawTextBox(title, bodyText) {
@@ -1593,6 +1615,7 @@
       $('fManager').value = saved.mgr || '';
       $('fPhone').value = saved.phone || '';
       $('fAddr').value = saved.addr || '';
+      $('fAmount').value = saved.amount || '';
       $('fWork').value = saved.work || '';
       $('fNote').value = saved.note || '';
     }
@@ -1609,6 +1632,7 @@
         $('fManager').value = incoming.mgr || '';
         $('fPhone').value = incoming.phone || '';
         $('fAddr').value = incoming.addr || '';
+        $('fAmount').value = incoming.amount || '';
         $('fWork').value = (incoming.work || '').split('\n').filter(function(l){ return !/^[-=_*~─━═┄┅┈┉╌╍│┃—–·•]{3,}$/.test(l.replace(/\s+/g,'')); }).join('\n').trim();
         $('fNote').value = (incoming.note || '').split('\n').filter(function(l){ return !/^[-=_*~─━═┄┅┈┉╌╍│┃—–·•]{3,}$/.test(l.replace(/\s+/g,'')); }).join('\n').trim();
         $('parseStatus').textContent = incoming.source === 'workflow'

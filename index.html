@@ -6424,6 +6424,17 @@
       const signLabel = signType === '기타' ? (signTypeEtc || '기타') : signType;
       const notes = (document.getElementById('cardNotesInput').value || '').trim();
       const asNote = (document.getElementById('cardAsInput').value || '').trim();
+      const quoteNum = parseFloat((document.getElementById('cardQuote') && document.getElementById('cardQuote').value) || '0') || 0;
+      const vatIncluded = !!(document.getElementById('cardVatIncluded') && document.getElementById('cardVatIncluded').checked);
+      const taxNotNeeded = !!(document.getElementById('cardTaxNotNeeded') && document.getElementById('cardTaxNotNeeded').checked);
+      let amountStr = '';
+      if (quoteNum > 0) {
+        const taxLabel = taxNotNeeded ? '계산서 불필요' : (vatIncluded ? '부가세 포함' : '부가세 별도');
+        amountStr = Number(quoteNum).toLocaleString('ko-KR') + '원 (' + taxLabel + ')';
+      } else {
+        const tm = notes.match(/총\s*견적\s*[:：]\s*([^\n]+)/);
+        if (tm && tm[1]) amountStr = tm[1].trim();
+      }
 
       const isDiv = function(l) {
         return /^[-=_*~─━═┄┅┈┉╌╍│┃—–·•▪▫□■◆◇○●★☆▶▷◀◁]{3,}$/.test(String(l || '').replace(/\s+/g, ''));
@@ -6477,6 +6488,7 @@
         mgr: mgr,
         phone: phone,
         addr: addr,
+        amount: amountStr,
         date: dateStr,
         work: workLines.join('\n').trim(),
         note: noteLines.join('\n').trim()
