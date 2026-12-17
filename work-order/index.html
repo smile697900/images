@@ -597,6 +597,79 @@
     gap: 8px;
     margin-left: auto;
   }
+  .photo-upload-btn.drag-over,
+  .card.drag-over {
+    border: 2px dashed #2563eb !important;
+    background: #eff6ff !important;
+  }
+  .edit-mode-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .edit-mode-tab {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    color: #334155;
+  }
+  .edit-mode-tab.active {
+    background: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+  }
+  .pen-toolbar {
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    background: #f1f5f9;
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+  .pen-toolbar.open { display: flex; }
+  .pen-tool-btn {
+    padding: 5px 9px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pen-tool-btn.active {
+    background: #0f172a;
+    color: #fff;
+    border-color: #0f172a;
+  }
+  .pen-color-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #94a3b8;
+    cursor: pointer;
+    padding: 0;
+  }
+  .pen-color-dot.active {
+    box-shadow: 0 0 0 2px #2563eb;
+    transform: scale(1.1);
+  }
+  #penCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+    display: none;
+  }
 </style>
 </head>
 <body>
@@ -668,13 +741,13 @@
     </div>
 
     <!-- 3. 현장사진 첨부 -->
-    <div class="card">
+    <div class="card" id="photoDropCard">
       <div class="card-head">
         <h2 class="card-title">3. 현장사진 첨부</h2>
         <span class="badge" id="photoCountBadge">0장</span>
       </div>
-      <label class="photo-upload-btn" for="photoInput">
-        <span>📷 현장사진 선택하기 (1장 · 2장 · 여러 장)</span>
+      <label class="photo-upload-btn" id="photoUploadLabel" for="photoInput">
+        <span>📷 사진 선택 또는 여기에 끌어다 놓기 (드래그 앤 드랍)</span>
       </label>
       <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="handlePhotos(this.files)">
       <div id="photoList" class="photo-list"></div>
@@ -737,30 +810,49 @@
   </div>
 </div>
 
-<!-- 사진 자르기(크롭) 모달 -->
+<!-- 사진 편집(자르기 + 펜 그리기) 모달 -->
 <div id="cropModal" class="crop-modal" role="dialog" aria-modal="true">
   <div class="crop-card">
     <div class="crop-header">
-      <span>✂️ 사진 자르기 (불필요한 부분 제거)</span>
+      <span>🖼️ 사진 편집 (자르기 · 펜/동그라미)</span>
       <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:13px;" onclick="closeCropModal()">✕</button>
     </div>
-    <div class="crop-hint">파란 테두리 안쪽을 끌어 위치를 옮기고, 네 모서리 동그라미를 끌어 크기를 조절하세요.</div>
+    <div class="edit-mode-tabs">
+      <button type="button" id="tabModeCrop" class="edit-mode-tab active" onclick="switchEditMode('crop')">✂️ 자르기</button>
+      <button type="button" id="tabModePen" class="edit-mode-tab" onclick="switchEditMode('pen')">✏️ 펜 · 동그라미</button>
+    </div>
+    <div id="cropHint" class="crop-hint">파란 테두리 안쪽을 끌어 위치를 옮기고, 네 모서리 동그라미를 끌어 크기를 조절하세요.</div>
+    <div id="penToolbar" class="pen-toolbar">
+      <button type="button" id="toolCircle" class="pen-tool-btn active" onclick="setPenTool('circle')">⭕ 동그라미</button>
+      <button type="button" id="toolFree" class="pen-tool-btn" onclick="setPenTool('free')">✍️ 자유선</button>
+      <span style="width:1px; height:18px; background:#cbd5e1; margin:0 2px;"></span>
+      <button type="button" class="pen-color-dot active" data-color="#ef4444" style="background:#ef4444;" onclick="setPenColor('#ef4444', this)"></button>
+      <button type="button" class="pen-color-dot" data-color="#eab308" style="background:#eab308;" onclick="setPenColor('#eab308', this)"></button>
+      <button type="button" class="pen-color-dot" data-color="#3b82f6" style="background:#3b82f6;" onclick="setPenColor('#3b82f6', this)"></button>
+      <button type="button" class="pen-color-dot" data-color="#111827" style="background:#111827;" onclick="setPenColor('#111827', this)"></button>
+      <span style="width:1px; height:18px; background:#cbd5e1; margin:0 2px;"></span>
+      <button type="button" id="penSizeBtn" class="pen-tool-btn" onclick="togglePenWidth()">굵기: 보통</button>
+      <button type="button" class="pen-tool-btn" onclick="undoPenStroke()">↩️ 되돌리기</button>
+      <button type="button" class="pen-tool-btn" onclick="clearPenStrokes()">🧹 지우기</button>
+    </div>
     <div class="crop-stage-wrap">
       <div id="cropStage" class="crop-stage">
-        <img id="cropImg" src="" alt="자르기 대상 사진">
+        <img id="cropImg" src="" alt="편집 대상 사진">
         <div id="cropBox" class="crop-box">
           <div class="crop-handle nw" data-dir="nw"></div>
           <div class="crop-handle ne" data-dir="ne"></div>
           <div class="crop-handle sw" data-dir="sw"></div>
           <div class="crop-handle se" data-dir="se"></div>
         </div>
+        <canvas id="penCanvas"></canvas>
       </div>
     </div>
     <div class="crop-footer">
-      <button type="button" class="btn btn-outline" style="padding:8px 12px; font-size:13px;" onclick="resetCropBox()">원본 전체</button>
+      <button type="button" id="btnResetCrop" class="btn btn-outline" style="padding:8px 12px; font-size:13px;" onclick="resetCropBox()">원본 전체</button>
+      <button type="button" id="btnCropThenPen" class="btn btn-outline" style="padding:8px 12px; font-size:13px; background:#eff6ff; color:#1d4ed8;" onclick="cropAndGoPen()">자르고 펜 그리기 →</button>
       <div class="crop-footer-right">
         <button type="button" class="btn btn-outline" style="padding:8px 14px; font-size:13px;" onclick="closeCropModal()">취소</button>
-        <button type="button" class="btn btn-primary" style="padding:8px 16px; font-size:13px;" onclick="applyCrop()">✂️ 자르기 적용</button>
+        <button type="button" class="btn btn-primary" style="padding:8px 16px; font-size:13px;" onclick="applyCrop()">✅ 적용</button>
       </div>
     </div>
   </div>
@@ -1044,7 +1136,17 @@
       btnCrop.style.color = '#0369a1';
       btnCrop.style.borderColor = '#bae6fd';
       btnCrop.onclick = function() {
-        openCropModal(idx);
+        openCropModal(idx, 'crop');
+      };
+
+      var btnPen = document.createElement('button');
+      btnPen.type = 'button';
+      btnPen.textContent = '✏️ 펜';
+      btnPen.style.background = '#fef2f2';
+      btnPen.style.color = '#b91c1c';
+      btnPen.style.borderColor = '#fecaca';
+      btnPen.onclick = function() {
+        openCropModal(idx, 'pen');
       };
 
       var btnDel = document.createElement('button');
@@ -1060,6 +1162,7 @@
       actions.appendChild(btnUp);
       actions.appendChild(btnDown);
       actions.appendChild(btnCrop);
+      actions.appendChild(btnPen);
       actions.appendChild(btnDel);
       body.appendChild(actions);
       item.appendChild(body);
@@ -1561,8 +1664,54 @@
     }
   } catch (e) {}
 
-  // 사진 자르기(크롭) 모달 로직
-  var cropState = { idx: -1, x: 0, y: 0, w: 100, h: 100, imgW: 0, imgH: 0, mode: '', startX: 0, startY: 0, orig: null };
+  // 현장사진 드래그 앤 드랍 첨부 (파일 + 웹 이미지/워크플로우 보드 끌어오기 지원)
+  (function bindPhotoDrop() {
+    var dropCard = $('photoDropCard');
+    var dropLabel = $('photoUploadLabel');
+    if (!dropCard) return;
+
+    ['dragenter', 'dragover'].forEach(function(evtName) {
+      dropCard.addEventListener(evtName, function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropCard.classList.add('drag-over');
+        if (dropLabel) dropLabel.classList.add('drag-over');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(function(evtName) {
+      dropCard.addEventListener(evtName, function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropCard.classList.remove('drag-over');
+        if (dropLabel) dropLabel.classList.remove('drag-over');
+      });
+    });
+
+    dropCard.addEventListener('drop', function(e) {
+      var dt = e.dataTransfer;
+      if (!dt) return;
+      if (dt.files && dt.files.length > 0) {
+        handlePhotos(dt.files);
+        return;
+      }
+      var plain = '';
+      try { plain = dt.getData('text/plain') || dt.getData('text/uri-list') || ''; } catch (err) {}
+      if (plain && plain.indexOf('data:image/') === 0) {
+        var im = new Image();
+        im.onload = function() {
+          photos.push({ dataUrl: plain, caption: '', w: im.naturalWidth, h: im.naturalHeight });
+          renderPhotoList();
+          renderPreview();
+        };
+        im.src = plain;
+      }
+    });
+  })();
+
+  // 사진 자르기 + 펜(동그라미/자유선) 통합 모달 로직
+  var cropState = { idx: -1, x: 0, y: 0, w: 100, h: 100, imgW: 0, imgH: 0, mode: '', startX: 0, startY: 0, orig: null, editMode: 'crop' };
+  var penState = { tool: 'circle', color: '#ef4444', width: 5, strokes: [], drawing: false, cur: null };
 
   function updateCropBoxDom() {
     var box = $('cropBox');
@@ -1571,6 +1720,87 @@
     box.style.width = cropState.w + 'px';
     box.style.height = cropState.h + 'px';
   }
+
+  function redrawPenCanvas() {
+    var cv = $('penCanvas');
+    var ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    var all = penState.strokes.slice();
+    if (penState.cur) all.push(penState.cur);
+    all.forEach(function(st) {
+      ctx.save();
+      ctx.strokeStyle = st.color;
+      ctx.lineWidth = st.width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (st.type === 'circle') {
+        var cx = (st.x1 + st.x2) / 2;
+        var cy = (st.y1 + st.y2) / 2;
+        var rx = Math.abs(st.x2 - st.x1) / 2;
+        var ry = Math.abs(st.y2 - st.y1) / 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, Math.max(2, rx), Math.max(2, ry), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (st.pts && st.pts.length > 0) {
+        ctx.beginPath();
+        ctx.moveTo(st.pts[0].x, st.pts[0].y);
+        for (var i = 1; i < st.pts.length; i++) ctx.lineTo(st.pts[i].x, st.pts[i].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+
+  window.switchEditMode = function(m) {
+    cropState.editMode = m;
+    var isPen = (m === 'pen');
+    $('tabModeCrop').classList.toggle('active', !isPen);
+    $('tabModePen').classList.toggle('active', isPen);
+    $('cropBox').style.display = isPen ? 'none' : 'block';
+    $('penCanvas').style.display = isPen ? 'block' : 'none';
+    $('penToolbar').classList.toggle('open', isPen);
+    $('btnResetCrop').style.display = isPen ? 'none' : 'inline-flex';
+    $('btnCropThenPen').style.display = isPen ? 'none' : 'inline-flex';
+    $('cropHint').textContent = isPen
+      ? '사진 위를 손가락/마우스로 끌어 동그라미나 선을 그려 넣으세요.'
+      : '파란 테두리 안쪽을 끌어 위치를 옮기고, 네 모서리 동그라미를 끌어 크기를 조절하세요.';
+    if (isPen) {
+      var img = $('cropImg');
+      var cv = $('penCanvas');
+      if (cv.width !== img.clientWidth || cv.height !== img.clientHeight) {
+        cv.width = img.clientWidth;
+        cv.height = img.clientHeight;
+      }
+      redrawPenCanvas();
+    }
+  };
+
+  window.setPenTool = function(t) {
+    penState.tool = t;
+    $('toolCircle').classList.toggle('active', t === 'circle');
+    $('toolFree').classList.toggle('active', t === 'free');
+  };
+
+  window.setPenColor = function(c, btn) {
+    penState.color = c;
+    document.querySelectorAll('.pen-color-dot').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+  };
+
+  window.togglePenWidth = function() {
+    penState.width = penState.width === 5 ? 9 : (penState.width === 9 ? 3 : 5);
+    $('penSizeBtn').textContent = '굵기: ' + (penState.width === 9 ? '굵게' : (penState.width === 3 ? '얇게' : '보통'));
+  };
+
+  window.undoPenStroke = function() {
+    penState.strokes.pop();
+    redrawPenCanvas();
+  };
+
+  window.clearPenStrokes = function() {
+    penState.strokes = [];
+    redrawPenCanvas();
+  };
 
   window.resetCropBox = function() {
     var img = $('cropImg');
@@ -1585,9 +1815,11 @@
     updateCropBoxDom();
   };
 
-  window.openCropModal = function(idx) {
+  window.openCropModal = function(idx, initialMode) {
     if (!photos[idx]) return;
     cropState.idx = idx;
+    penState.strokes = [];
+    penState.cur = null;
     var modal = $('cropModal');
     var img = $('cropImg');
     modal.classList.add('open');
@@ -1603,6 +1835,10 @@
       cropState.w = Math.max(40, w - padX * 2);
       cropState.h = Math.max(40, h - padY * 2);
       updateCropBoxDom();
+      var cv = $('penCanvas');
+      cv.width = w;
+      cv.height = h;
+      switchEditMode(initialMode || 'crop');
     };
     img.src = photos[idx].dataUrl;
   };
@@ -1611,6 +1847,44 @@
     $('cropModal').classList.remove('open');
     cropState.idx = -1;
     cropState.mode = '';
+    penState.strokes = [];
+    penState.cur = null;
+  };
+
+  function bakeCroppedToImg(callback) {
+    var img = $('cropImg');
+    if (!cropState.imgW || !cropState.imgH) return callback(img.src, img.naturalWidth, img.naturalHeight);
+    var scaleX = img.naturalWidth / cropState.imgW;
+    var scaleY = img.naturalHeight / cropState.imgH;
+    var sx = Math.max(0, Math.round(cropState.x * scaleX));
+    var sy = Math.max(0, Math.round(cropState.y * scaleY));
+    var sw = Math.max(20, Math.min(img.naturalWidth - sx, Math.round(cropState.w * scaleX)));
+    var sh = Math.max(20, Math.min(img.naturalHeight - sy, Math.round(cropState.h * scaleY)));
+    var cv = document.createElement('canvas');
+    cv.width = sw;
+    cv.height = sh;
+    cv.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    callback(cv.toDataURL('image/jpeg', 0.92), sw, sh);
+  }
+
+  window.cropAndGoPen = function() {
+    bakeCroppedToImg(function(url) {
+      penState.strokes = [];
+      var img = $('cropImg');
+      img.onload = function() {
+        var w = img.clientWidth;
+        var h = img.clientHeight;
+        cropState.imgW = w;
+        cropState.imgH = h;
+        cropState.x = 0; cropState.y = 0; cropState.w = w; cropState.h = h;
+        updateCropBoxDom();
+        var cv = $('penCanvas');
+        cv.width = w;
+        cv.height = h;
+        switchEditMode('pen');
+      };
+      img.src = url;
+    });
   };
 
   window.applyCrop = function() {
@@ -1619,27 +1893,80 @@
     var img = $('cropImg');
     if (!p || !cropState.imgW || !cropState.imgH) return closeCropModal();
 
-    var scaleX = img.naturalWidth / cropState.imgW;
-    var scaleY = img.naturalHeight / cropState.imgH;
-    var sx = Math.max(0, Math.round(cropState.x * scaleX));
-    var sy = Math.max(0, Math.round(cropState.y * scaleY));
-    var sw = Math.max(20, Math.min(img.naturalWidth - sx, Math.round(cropState.w * scaleX)));
-    var sh = Math.max(20, Math.min(img.naturalHeight - sy, Math.round(cropState.h * scaleY)));
+    if (cropState.editMode === 'pen') {
+      var sw = img.naturalWidth;
+      var sh = img.naturalHeight;
+      var cv = document.createElement('canvas');
+      cv.width = sw;
+      cv.height = sh;
+      var ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, sw, sh);
+      var penCv = $('penCanvas');
+      if (penState.strokes.length > 0 && penCv.width > 0 && penCv.height > 0) {
+        ctx.drawImage(penCv, 0, 0, sw, sh);
+      }
+      p.dataUrl = cv.toDataURL('image/jpeg', 0.92);
+      p.w = sw;
+      p.h = sh;
+      closeCropModal();
+      renderPhotoList();
+      renderPreview();
+      return;
+    }
 
-    var cv = document.createElement('canvas');
-    cv.width = sw;
-    cv.height = sh;
-    var ctx = cv.getContext('2d');
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-
-    p.dataUrl = cv.toDataURL('image/jpeg', 0.92);
-    p.w = sw;
-    p.h = sh;
-
-    closeCropModal();
-    renderPhotoList();
-    renderPreview();
+    bakeCroppedToImg(function(url, sw, sh) {
+      p.dataUrl = url;
+      p.w = sw;
+      p.h = sh;
+      closeCropModal();
+      renderPhotoList();
+      renderPreview();
+    });
   };
+
+  (function bindPenEvents() {
+    var cv = $('penCanvas');
+    function getPos(e) {
+      var rect = cv.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+    cv.addEventListener('pointerdown', function(e) {
+      if (cropState.editMode !== 'pen') return;
+      e.preventDefault();
+      if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+      var pt = getPos(e);
+      penState.drawing = true;
+      if (penState.tool === 'circle') {
+        penState.cur = { type: 'circle', color: penState.color, width: penState.width, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
+      } else {
+        penState.cur = { type: 'free', color: penState.color, width: penState.width, pts: [pt] };
+      }
+      redrawPenCanvas();
+    });
+    cv.addEventListener('pointermove', function(e) {
+      if (!penState.drawing || !penState.cur) return;
+      e.preventDefault();
+      var pt = getPos(e);
+      if (penState.cur.type === 'circle') {
+        penState.cur.x2 = pt.x;
+        penState.cur.y2 = pt.y;
+      } else {
+        penState.cur.pts.push(pt);
+      }
+      redrawPenCanvas();
+    });
+    function finishStroke() {
+      if (!penState.drawing) return;
+      penState.drawing = false;
+      if (penState.cur) {
+        penState.strokes.push(penState.cur);
+        penState.cur = null;
+      }
+      redrawPenCanvas();
+    }
+    cv.addEventListener('pointerup', finishStroke);
+    cv.addEventListener('pointercancel', finishStroke);
+  })();
 
   (function bindCropEvents() {
     var stage = $('cropStage');

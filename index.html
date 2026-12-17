@@ -1885,6 +1885,77 @@
       font-size: 0.8rem; line-height: 1; padding: 0;
       display: flex; align-items: center; justify-content: center;
     }
+    .img-tools-bar {
+      position: absolute; top: 3px; left: 3px;
+      display: flex; gap: 3px; z-index: 2;
+    }
+    .img-tool-mini {
+      width: 22px; height: 22px; border-radius: 5px;
+      background: rgba(15,23,42,0.82); color: #fff;
+      border: 1px solid rgba(255,255,255,0.3); cursor: pointer;
+      font-size: 11px; line-height: 1; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .img-tool-mini:hover { background: #2563eb; }
+    .wf-edit-modal {
+      display: none; position: fixed; inset: 0;
+      background: rgba(15,23,42,0.82); z-index: 10050;
+      align-items: center; justify-content: center; padding: 14px;
+    }
+    .wf-edit-modal.open { display: flex; }
+    .wf-edit-card {
+      background: #fff; color: #0f172a; border-radius: 12px;
+      width: 100%; max-width: 640px; padding: 14px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .wf-edit-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 800; font-size: 15px; margin-bottom: 8px;
+    }
+    .wf-edit-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+    .wf-edit-tab {
+      flex: 1; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #f8fafc; font-weight: 800; font-size: 13px; cursor: pointer; color: #334155;
+    }
+    .wf-edit-tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .wf-pen-bar {
+      display: none; flex-wrap: wrap; gap: 6px; align-items: center;
+      background: #f1f5f9; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px;
+    }
+    .wf-pen-bar.open { display: flex; }
+    .wf-pen-btn {
+      padding: 5px 9px; border: 1px solid #cbd5e1; background: #fff;
+      border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; color: #0f172a;
+    }
+    .wf-pen-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .wf-color-dot {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #94a3b8; cursor: pointer; padding: 0;
+    }
+    .wf-color-dot.active { box-shadow: 0 0 0 2px #2563eb; transform: scale(1.1); }
+    .wf-stage-wrap {
+      background: #0f172a; border-radius: 8px; padding: 8px;
+      display: flex; justify-content: center; align-items: center; overflow: hidden;
+    }
+    .wf-stage { position: relative; display: inline-block; user-select: none; touch-action: none; }
+    .wf-stage img { display: block; max-width: 100%; max-height: 56vh; pointer-events: none; }
+    .wf-crop-box {
+      position: absolute; border: 2px solid #38bdf8;
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.58);
+      cursor: move; touch-action: none; box-sizing: border-box;
+    }
+    .wf-crop-handle {
+      position: absolute; width: 22px; height: 22px;
+      background: #38bdf8; border: 2px solid #fff; border-radius: 50%; touch-action: none;
+    }
+    .wf-crop-handle.nw { top: -11px; left: -11px; cursor: nwse-resize; }
+    .wf-crop-handle.ne { top: -11px; right: -11px; cursor: nesw-resize; }
+    .wf-crop-handle.sw { bottom: -11px; left: -11px; cursor: nesw-resize; }
+    .wf-crop-handle.se { bottom: -11px; right: -11px; cursor: nwse-resize; }
+    #wfPenCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: none; }
+    .wf-edit-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .wf-edit-footer button { padding: 7px 12px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .wf-edit-footer .wf-btn-save { background: #2563eb; color: #fff; border-color: #2563eb; }
 
     /* ------- 카드 견적서 버튼 ------- */
     .btn-quote {
@@ -2899,6 +2970,54 @@
       <button type="button" id="btnLightboxPrev">◀ 이전 사진</button>
       <span id="txtLightboxCounter">1 / 1</span>
       <button type="button" id="btnLightboxNext">다음 사진 ▶</button>
+      <button type="button" id="btnLightboxDownload" onclick="downloadLightboxImage()">⬇️ 저장</button>
+    </div>
+  </div>
+
+  <!-- Workflow Image Crop & Pen Modal -->
+  <div id="wfImgEditModal" class="wf-edit-modal" role="dialog" aria-modal="true">
+    <div class="wf-edit-card">
+      <div class="wf-edit-header">
+        <span>🖼️ 사진 편집 (자르기 · 펜/동그라미)</span>
+        <button type="button" onclick="closeWfImgEdit()" style="border:1px solid #cbd5e1; background:#fff; border-radius:6px; padding:4px 10px; cursor:pointer; font-weight:800;">✕</button>
+      </div>
+      <div class="wf-edit-tabs">
+        <button type="button" id="wfTabCrop" class="wf-edit-tab active" onclick="switchWfEditMode('crop')">✂️ 자르기</button>
+        <button type="button" id="wfTabPen" class="wf-edit-tab" onclick="switchWfEditMode('pen')">✏️ 펜 · 동그라미</button>
+      </div>
+      <div id="wfPenBar" class="wf-pen-bar">
+        <button type="button" id="wfToolCircle" class="wf-pen-btn active" onclick="setWfPenTool('circle')">⭕ 동그라미</button>
+        <button type="button" id="wfToolFree" class="wf-pen-btn" onclick="setWfPenTool('free')">✍️ 자유선</button>
+        <button type="button" class="wf-color-dot active" style="background:#ef4444;" onclick="setWfPenColor('#ef4444', this)"></button>
+        <button type="button" class="wf-color-dot" style="background:#eab308;" onclick="setWfPenColor('#eab308', this)"></button>
+        <button type="button" class="wf-color-dot" style="background:#3b82f6;" onclick="setWfPenColor('#3b82f6', this)"></button>
+        <button type="button" class="wf-color-dot" style="background:#111827;" onclick="setWfPenColor('#111827', this)"></button>
+        <button type="button" id="wfPenSizeBtn" class="wf-pen-btn" onclick="toggleWfPenWidth()">굵기: 보통</button>
+        <button type="button" class="wf-pen-btn" onclick="undoWfPen()">↩️ 되돌리기</button>
+        <button type="button" class="wf-pen-btn" onclick="clearWfPen()">🧹 지우기</button>
+      </div>
+      <div class="wf-stage-wrap">
+        <div id="wfStage" class="wf-stage">
+          <img id="wfEditImg" src="" alt="편집 사진">
+          <div id="wfCropBox" class="wf-crop-box">
+            <div class="wf-crop-handle nw" data-dir="nw"></div>
+            <div class="wf-crop-handle ne" data-dir="ne"></div>
+            <div class="wf-crop-handle sw" data-dir="sw"></div>
+            <div class="wf-crop-handle se" data-dir="se"></div>
+          </div>
+          <canvas id="wfPenCanvas"></canvas>
+        </div>
+      </div>
+      <div class="wf-edit-footer">
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="wfBtnResetCrop" onclick="resetWfCropBox()">원본 전체</button>
+          <button type="button" id="wfBtnCropThenPen" onclick="wfCropAndGoPen()" style="background:#eff6ff; color:#1d4ed8;">자르고 펜 그리기 →</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-left:auto;">
+          <button type="button" onclick="closeWfImgEdit()">취소</button>
+          <button type="button" class="wf-btn-save" onclick="applyWfImgEdit()">✅ 적용</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -6681,6 +6800,22 @@
       addImageFiles(files).then(function() { renderModalImagesGrid(); });
     }
 
+    function downloadDataUrl(dataUrl, filename) {
+      if (!dataUrl) return;
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename || ('원스텝_사진_' + Date.now() + '.jpg');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function downloadLightboxImage() {
+      if (!lightboxImages || !lightboxImages.length) return;
+      const img = lightboxImages[currentLightboxIndex];
+      downloadDataUrl(img.dataUrl, '원스텝_카드사진_' + (currentLightboxIndex + 1) + '.jpg');
+    }
+
     function renderModalImagesGrid() {
       const grid = document.getElementById('modalImagesGrid');
       grid.innerHTML = '';
@@ -6689,11 +6824,47 @@
         itemEl.className = 'image-item';
 
         itemEl.innerHTML = 
-          '<img src="' + imgItem.dataUrl + '" alt="사진 ' + (idx + 1) + '">' +
+          '<img src="' + imgItem.dataUrl + '" alt="사진 ' + (idx + 1) + '" draggable="true" title="클릭: 다운로드 / 끌어다 놓기(드래그) 가능">' +
+          '<div class="img-tools-bar">' +
+            '<button type="button" class="img-tool-mini btn-dl-img" title="사진 다운로드">⬇️</button>' +
+            '<button type="button" class="img-tool-mini btn-crop-img" title="사진 자르기">✂️</button>' +
+            '<button type="button" class="img-tool-mini btn-pen-img" title="펜·동그라미 그리기">✏️</button>' +
+          '</div>' +
           '<div class="img-badge-primary ' + (imgItem.isPrimary ? 'active' : '') + '">' +
             (imgItem.isPrimary ? '★ 대표사진' : '대표로 설정') +
           '</div>' +
           '<button type="button" class="btn-del-img" title="사진 삭제">&times;</button>';
+
+        const imgEl = itemEl.querySelector('img');
+        imgEl.style.cursor = 'pointer';
+        imgEl.addEventListener('click', function() {
+          const titleVal = (document.getElementById('inpTitle') && document.getElementById('inpTitle').value.trim()) || '카드사진';
+          downloadDataUrl(imgItem.dataUrl, titleVal + '_' + (idx + 1) + '.jpg');
+          showToast('사진을 다운로드했어요.');
+        });
+        imgEl.addEventListener('dragstart', function(e) {
+          if (!e.dataTransfer) return;
+          const titleVal = (document.getElementById('inpTitle') && document.getElementById('inpTitle').value.trim()) || 'card_img';
+          e.dataTransfer.setData('text/plain', imgItem.dataUrl);
+          try { e.dataTransfer.setData('DownloadURL', 'image/jpeg:' + titleVal + '_' + (idx + 1) + '.jpg:' + imgItem.dataUrl); } catch (err) {}
+        });
+
+        itemEl.querySelector('.btn-dl-img').addEventListener('click', function(e) {
+          e.stopPropagation();
+          const titleVal = (document.getElementById('inpTitle') && document.getElementById('inpTitle').value.trim()) || '카드사진';
+          downloadDataUrl(imgItem.dataUrl, titleVal + '_' + (idx + 1) + '.jpg');
+          showToast('사진을 다운로드했어요.');
+        });
+
+        itemEl.querySelector('.btn-crop-img').addEventListener('click', function(e) {
+          e.stopPropagation();
+          openWfImgEdit(idx, 'crop');
+        });
+
+        itemEl.querySelector('.btn-pen-img').addEventListener('click', function(e) {
+          e.stopPropagation();
+          openWfImgEdit(idx, 'pen');
+        });
 
         itemEl.querySelector('.img-badge-primary').addEventListener('click', function(e) {
           e.stopPropagation();
@@ -6714,6 +6885,243 @@
         grid.appendChild(itemEl);
       });
     }
+
+    // 워크플로우 카드 사진 자르기 + 펜(동그라미/자유선) 모달
+    const wfEdit = { idx: -1, x: 0, y: 0, w: 100, h: 100, imgW: 0, imgH: 0, mode: '', startX: 0, startY: 0, orig: null, editMode: 'crop' };
+    const wfPen = { tool: 'circle', color: '#ef4444', width: 5, strokes: [], drawing: false, cur: null };
+
+    function updateWfCropDom() {
+      const box = document.getElementById('wfCropBox');
+      box.style.left = wfEdit.x + 'px';
+      box.style.top = wfEdit.y + 'px';
+      box.style.width = wfEdit.w + 'px';
+      box.style.height = wfEdit.h + 'px';
+    }
+
+    function redrawWfPen() {
+      const cv = document.getElementById('wfPenCanvas');
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const all = wfPen.strokes.slice();
+      if (wfPen.cur) all.push(wfPen.cur);
+      all.forEach(function(st) {
+        ctx.save();
+        ctx.strokeStyle = st.color;
+        ctx.lineWidth = st.width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (st.type === 'circle') {
+          const cx = (st.x1 + st.x2) / 2, cy = (st.y1 + st.y2) / 2;
+          const rx = Math.abs(st.x2 - st.x1) / 2, ry = Math.abs(st.y2 - st.y1) / 2;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, Math.max(2, rx), Math.max(2, ry), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (st.pts && st.pts.length > 0) {
+          ctx.beginPath();
+          ctx.moveTo(st.pts[0].x, st.pts[0].y);
+          for (let i = 1; i < st.pts.length; i++) ctx.lineTo(st.pts[i].x, st.pts[i].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+
+    function switchWfEditMode(m) {
+      wfEdit.editMode = m;
+      const isPen = (m === 'pen');
+      document.getElementById('wfTabCrop').classList.toggle('active', !isPen);
+      document.getElementById('wfTabPen').classList.toggle('active', isPen);
+      document.getElementById('wfCropBox').style.display = isPen ? 'none' : 'block';
+      document.getElementById('wfPenCanvas').style.display = isPen ? 'block' : 'none';
+      document.getElementById('wfPenBar').classList.toggle('open', isPen);
+      document.getElementById('wfBtnResetCrop').style.display = isPen ? 'none' : 'inline-block';
+      document.getElementById('wfBtnCropThenPen').style.display = isPen ? 'none' : 'inline-block';
+      if (isPen) {
+        const img = document.getElementById('wfEditImg');
+        const cv = document.getElementById('wfPenCanvas');
+        if (cv.width !== img.clientWidth || cv.height !== img.clientHeight) {
+          cv.width = img.clientWidth;
+          cv.height = img.clientHeight;
+        }
+        redrawWfPen();
+      }
+    }
+
+    function setWfPenTool(t) {
+      wfPen.tool = t;
+      document.getElementById('wfToolCircle').classList.toggle('active', t === 'circle');
+      document.getElementById('wfToolFree').classList.toggle('active', t === 'free');
+    }
+    function setWfPenColor(c, btn) {
+      wfPen.color = c;
+      document.querySelectorAll('.wf-color-dot').forEach(function(b) { b.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
+    }
+    function toggleWfPenWidth() {
+      wfPen.width = wfPen.width === 5 ? 9 : (wfPen.width === 9 ? 3 : 5);
+      document.getElementById('wfPenSizeBtn').textContent = '굵기: ' + (wfPen.width === 9 ? '굵게' : (wfPen.width === 3 ? '얇게' : '보통'));
+    }
+    function undoWfPen() { wfPen.strokes.pop(); redrawWfPen(); }
+    function clearWfPen() { wfPen.strokes = []; redrawWfPen(); }
+
+    function resetWfCropBox() {
+      const img = document.getElementById('wfEditImg');
+      wfEdit.imgW = img.clientWidth; wfEdit.imgH = img.clientHeight;
+      wfEdit.x = 0; wfEdit.y = 0; wfEdit.w = wfEdit.imgW; wfEdit.h = wfEdit.imgH;
+      updateWfCropDom();
+    }
+
+    function openWfImgEdit(idx, initialMode) {
+      if (!currentCardImages[idx]) return;
+      wfEdit.idx = idx;
+      wfPen.strokes = []; wfPen.cur = null;
+      const modal = document.getElementById('wfImgEditModal');
+      const img = document.getElementById('wfEditImg');
+      modal.classList.add('open');
+      img.onload = function() {
+        const w = img.clientWidth, h = img.clientHeight;
+        wfEdit.imgW = w; wfEdit.imgH = h;
+        const padX = Math.round(w * 0.08), padY = Math.round(h * 0.08);
+        wfEdit.x = padX; wfEdit.y = padY;
+        wfEdit.w = Math.max(40, w - padX * 2); wfEdit.h = Math.max(40, h - padY * 2);
+        updateWfCropDom();
+        const cv = document.getElementById('wfPenCanvas');
+        cv.width = w; cv.height = h;
+        switchWfEditMode(initialMode || 'crop');
+      };
+      img.src = currentCardImages[idx].dataUrl;
+    }
+
+    function closeWfImgEdit() {
+      document.getElementById('wfImgEditModal').classList.remove('open');
+      wfEdit.idx = -1; wfEdit.mode = ''; wfPen.strokes = []; wfPen.cur = null;
+    }
+
+    function bakeWfCropped(cb) {
+      const img = document.getElementById('wfEditImg');
+      if (!wfEdit.imgW || !wfEdit.imgH) return cb(img.src);
+      const sx = Math.max(0, Math.round(wfEdit.x * img.naturalWidth / wfEdit.imgW));
+      const sy = Math.max(0, Math.round(wfEdit.y * img.naturalHeight / wfEdit.imgH));
+      const sw = Math.max(20, Math.min(img.naturalWidth - sx, Math.round(wfEdit.w * img.naturalWidth / wfEdit.imgW)));
+      const sh = Math.max(20, Math.min(img.naturalHeight - sy, Math.round(wfEdit.h * img.naturalHeight / wfEdit.imgH)));
+      const cv = document.createElement('canvas');
+      cv.width = sw; cv.height = sh;
+      cv.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      cb(cv.toDataURL('image/jpeg', 0.88));
+    }
+
+    function wfCropAndGoPen() {
+      bakeWfCropped(function(url) {
+        wfPen.strokes = [];
+        const img = document.getElementById('wfEditImg');
+        img.onload = function() {
+          const w = img.clientWidth, h = img.clientHeight;
+          wfEdit.imgW = w; wfEdit.imgH = h;
+          wfEdit.x = 0; wfEdit.y = 0; wfEdit.w = w; wfEdit.h = h;
+          updateWfCropDom();
+          const cv = document.getElementById('wfPenCanvas');
+          cv.width = w; cv.height = h;
+          switchWfEditMode('pen');
+        };
+        img.src = url;
+      });
+    }
+
+    function applyWfImgEdit() {
+      const idx = wfEdit.idx;
+      if (idx < 0 || !currentCardImages[idx]) return closeWfImgEdit();
+      const img = document.getElementById('wfEditImg');
+      if (wfEdit.editMode === 'pen') {
+        const sw = img.naturalWidth, sh = img.naturalHeight;
+        const cv = document.createElement('canvas');
+        cv.width = sw; cv.height = sh;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, sw, sh);
+        const penCv = document.getElementById('wfPenCanvas');
+        if (wfPen.strokes.length > 0 && penCv.width > 0 && penCv.height > 0) {
+          ctx.drawImage(penCv, 0, 0, sw, sh);
+        }
+        currentCardImages[idx].dataUrl = cv.toDataURL('image/jpeg', 0.88);
+        closeWfImgEdit();
+        renderModalImagesGrid();
+        showToast('사진 편집이 적용되었습니다. 카드 저장을 눌러 반영하세요!');
+        return;
+      }
+      bakeWfCropped(function(url) {
+        currentCardImages[idx].dataUrl = url;
+        closeWfImgEdit();
+        renderModalImagesGrid();
+        showToast('사진 자르기가 적용되었습니다. 카드 저장을 눌러 반영하세요!');
+      });
+    }
+
+    (function bindWfEditEvents() {
+      const stage = document.getElementById('wfStage');
+      const box = document.getElementById('wfCropBox');
+      if (stage && box) {
+        stage.addEventListener('pointerdown', function(e) {
+          if (wfEdit.editMode !== 'crop') return;
+          const handle = e.target.closest ? e.target.closest('.wf-crop-handle') : null;
+          if (handle) wfEdit.mode = handle.getAttribute('data-dir');
+          else if (e.target === box) wfEdit.mode = 'move';
+          else return;
+          e.preventDefault();
+          if (e.target.setPointerCapture) { try { e.target.setPointerCapture(e.pointerId); } catch (err) {} }
+          wfEdit.startX = e.clientX; wfEdit.startY = e.clientY;
+          wfEdit.orig = { x: wfEdit.x, y: wfEdit.y, w: wfEdit.w, h: wfEdit.h };
+        });
+        window.addEventListener('pointermove', function(e) {
+          if (!wfEdit.mode || !wfEdit.orig) return;
+          const dx = e.clientX - wfEdit.startX, dy = e.clientY - wfEdit.startY;
+          const maxW = wfEdit.imgW, maxH = wfEdit.imgH, minSize = 36, o = wfEdit.orig;
+          if (wfEdit.mode === 'move') {
+            wfEdit.x = Math.max(0, Math.min(maxW - o.w, o.x + dx));
+            wfEdit.y = Math.max(0, Math.min(maxH - o.h, o.y + dy));
+          } else {
+            let nx = o.x, ny = o.y, nw = o.w, nh = o.h;
+            if (wfEdit.mode.indexOf('e') !== -1) nw = Math.max(minSize, Math.min(maxW - o.x, o.w + dx));
+            if (wfEdit.mode.indexOf('s') !== -1) nh = Math.max(minSize, Math.min(maxH - o.y, o.h + dy));
+            if (wfEdit.mode.indexOf('w') !== -1) { nx = Math.max(0, Math.min(o.x + o.w - minSize, o.x + dx)); nw = o.w + (o.x - nx); }
+            if (wfEdit.mode.indexOf('n') !== -1) { ny = Math.max(0, Math.min(o.y + o.h - minSize, o.y + dy)); nh = o.h + (o.y - ny); }
+            wfEdit.x = nx; wfEdit.y = ny; wfEdit.w = nw; wfEdit.h = nh;
+          }
+          updateWfCropDom();
+        });
+        window.addEventListener('pointerup', function() { wfEdit.mode = ''; wfEdit.orig = null; });
+        window.addEventListener('pointercancel', function() { wfEdit.mode = ''; wfEdit.orig = null; });
+      }
+      const cv = document.getElementById('wfPenCanvas');
+      if (cv) {
+        function getPos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+        cv.addEventListener('pointerdown', function(e) {
+          if (wfEdit.editMode !== 'pen') return;
+          e.preventDefault();
+          if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+          const pt = getPos(e);
+          wfPen.drawing = true;
+          wfPen.cur = wfPen.tool === 'circle'
+            ? { type: 'circle', color: wfPen.color, width: wfPen.width, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y }
+            : { type: 'free', color: wfPen.color, width: wfPen.width, pts: [pt] };
+          redrawWfPen();
+        });
+        cv.addEventListener('pointermove', function(e) {
+          if (!wfPen.drawing || !wfPen.cur) return;
+          e.preventDefault();
+          const pt = getPos(e);
+          if (wfPen.cur.type === 'circle') { wfPen.cur.x2 = pt.x; wfPen.cur.y2 = pt.y; }
+          else wfPen.cur.pts.push(pt);
+          redrawWfPen();
+        });
+        function fin() {
+          if (!wfPen.drawing) return;
+          wfPen.drawing = false;
+          if (wfPen.cur) { wfPen.strokes.push(wfPen.cur); wfPen.cur = null; }
+          redrawWfPen();
+        }
+        cv.addEventListener('pointerup', fin);
+        cv.addEventListener('pointercancel', fin);
+      }
+    })();
 
     // Lightbox Modal
     function openLightbox(images) {
