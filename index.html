@@ -2578,7 +2578,7 @@
         <div class="form-group" id="cardImgAttachGroup">
           <label>사진 · 캡처 첨부 (여러 장 선택 · 드래그 앤 드랍 가능)</label>
           <div id="cardImgDropZone" style="border:2px dashed #475569; border-radius:8px; padding:12px; text-align:center; color:#94a3b8; font-size:0.8rem; margin-bottom:8px; cursor:pointer; transition:all 0.15s;" onclick="document.getElementById('cardImagesInput').click()">
-            📥 여기에 사진을 끌어다 놓거나 클릭해서 첨부하세요 (여러 장 가능)
+            📥 여기에 사진을 끌어다 놓거나, 클릭 또는 Ctrl+V로 붙여넣기 하세요
           </div>
           <div class="attach-btns">
             <button type="button" class="btn-secondary" onclick="document.getElementById('cardImagesInput').click()">🖼 사진 선택</button>
@@ -5025,6 +5025,42 @@
             showToast('사진 ' + imgs.length + '장을 카드에 첨부했어요.');
           }
         });
+      });
+
+      // Ctrl+V 클립보드 이미지 붙여넣기 (카톡 사진 복사 후 바로 붙여넣기!)
+      document.addEventListener('paste', async function(e) {
+        if (e.target && e.target.id === 'captureText') return;
+        const cd = e.clipboardData;
+        if (!cd) return;
+        const imgs = [];
+        if (cd.items) {
+          for (let i = 0; i < cd.items.length; i++) {
+            const it = cd.items[i];
+            if (it.type && it.type.indexOf('image/') === 0) {
+              const f = it.getAsFile();
+              if (f) imgs.push(f);
+            }
+          }
+        } else if (cd.files && cd.files.length) {
+          for (let i = 0; i < cd.files.length; i++) {
+            if (/^image\//.test(cd.files[i].type)) imgs.push(cd.files[i]);
+          }
+        }
+        if (!imgs.length) return;
+        const cardModalEl = document.getElementById('cardModal');
+        if (cardModalEl && cardModalEl.classList.contains('active')) {
+          e.preventDefault();
+          await addImageFiles(imgs);
+          renderModalImagesGrid();
+          showToast('사진 ' + imgs.length + '장을 카드에 붙여넣었어요!');
+          return;
+        }
+        const capModalEl = document.getElementById('captureModal');
+        if (capModalEl && capModalEl.classList.contains('active')) {
+          e.preventDefault();
+          await addCaptureFiles(imgs);
+          showToast('사진 ' + imgs.length + '장을 캡처 창에 붙여넣었어요!');
+        }
       });
     }
 

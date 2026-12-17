@@ -751,7 +751,7 @@
         <span class="badge" id="photoCountBadge">0장</span>
       </div>
       <label class="photo-upload-btn" id="photoUploadLabel" for="photoInput">
-        <span>📷 사진 선택 또는 여기에 끌어다 놓기 (드래그 앤 드랍)</span>
+        <span>📷 사진 선택 · 끌어다 놓기 · Ctrl+V 붙여넣기</span>
       </label>
       <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="handlePhotos(this.files)">
       <div id="photoList" class="photo-list"></div>
@@ -1744,6 +1744,30 @@
       handleDroppedData(e.dataTransfer);
     });
   })();
+
+  // Ctrl+V 클립보드 이미지 붙여넣기 (카톡 사진 복사 후 바로 붙여넣기!)
+  document.addEventListener('paste', function(e) {
+    var cd = e.clipboardData;
+    if (!cd) return;
+    var imgs = [];
+    if (cd.items) {
+      for (var i = 0; i < cd.items.length; i++) {
+        var it = cd.items[i];
+        if (it.type && it.type.indexOf('image/') === 0) {
+          var f = it.getAsFile();
+          if (f) imgs.push(f);
+        }
+      }
+    } else if (cd.files && cd.files.length) {
+      for (var j = 0; j < cd.files.length; j++) {
+        if (/^image\//.test(cd.files[j].type)) imgs.push(cd.files[j]);
+      }
+    }
+    if (imgs.length > 0) {
+      e.preventDefault();
+      handlePhotos(imgs);
+    }
+  });
 
   // 사진 자르기 + 펜(동그라미/자유선) 통합 모달 로직
   var cropState = { idx: -1, x: 0, y: 0, w: 100, h: 100, imgW: 0, imgH: 0, mode: '', startX: 0, startY: 0, orig: null, editMode: 'crop' };
