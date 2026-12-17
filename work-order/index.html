@@ -502,6 +502,101 @@
       background: #efefef !important;
     }
   }
+  /* 사진 자르기(크롭) 모달 */
+  .crop-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(15, 23, 42, 0.92);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .crop-modal.open { display: flex; }
+  .crop-card {
+    width: 100%;
+    max-width: 640px;
+    background: #1e293b;
+    border-radius: 14px;
+    padding: 14px;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 94vh;
+  }
+  .crop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .crop-hint {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .crop-stage-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0b1220;
+    border-radius: 10px;
+    overflow: hidden;
+    padding: 8px;
+    max-height: 62vh;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .crop-stage {
+    position: relative;
+    display: inline-block;
+    line-height: 0;
+    touch-action: none;
+  }
+  .crop-stage img {
+    display: block;
+    max-width: 100%;
+    max-height: 58vh;
+    pointer-events: none;
+    user-select: none;
+  }
+  .crop-box {
+    position: absolute;
+    border: 2px solid #38bdf8;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.58);
+    cursor: move;
+    touch-action: none;
+    box-sizing: border-box;
+  }
+  .crop-handle {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    background: #38bdf8;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    touch-action: none;
+  }
+  .crop-handle.nw { top: -11px; left: -11px; cursor: nwse-resize; }
+  .crop-handle.ne { top: -11px; right: -11px; cursor: nesw-resize; }
+  .crop-handle.sw { bottom: -11px; left: -11px; cursor: nesw-resize; }
+  .crop-handle.se { bottom: -11px; right: -11px; cursor: nwse-resize; }
+  .crop-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .crop-footer-right {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
 </style>
 </head>
 <body>
@@ -637,6 +732,35 @@
             <div class="photo-empty">현장사진을 첨부하면 여기에 크기에 맞춰 자동으로 들어갑니다.</div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 사진 자르기(크롭) 모달 -->
+<div id="cropModal" class="crop-modal" role="dialog" aria-modal="true">
+  <div class="crop-card">
+    <div class="crop-header">
+      <span>✂️ 사진 자르기 (불필요한 부분 제거)</span>
+      <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:13px;" onclick="closeCropModal()">✕</button>
+    </div>
+    <div class="crop-hint">파란 테두리 안쪽을 끌어 위치를 옮기고, 네 모서리 동그라미를 끌어 크기를 조절하세요.</div>
+    <div class="crop-stage-wrap">
+      <div id="cropStage" class="crop-stage">
+        <img id="cropImg" src="" alt="자르기 대상 사진">
+        <div id="cropBox" class="crop-box">
+          <div class="crop-handle nw" data-dir="nw"></div>
+          <div class="crop-handle ne" data-dir="ne"></div>
+          <div class="crop-handle sw" data-dir="sw"></div>
+          <div class="crop-handle se" data-dir="se"></div>
+        </div>
+      </div>
+    </div>
+    <div class="crop-footer">
+      <button type="button" class="btn btn-outline" style="padding:8px 12px; font-size:13px;" onclick="resetCropBox()">원본 전체</button>
+      <div class="crop-footer-right">
+        <button type="button" class="btn btn-outline" style="padding:8px 14px; font-size:13px;" onclick="closeCropModal()">취소</button>
+        <button type="button" class="btn btn-primary" style="padding:8px 16px; font-size:13px;" onclick="applyCrop()">✂️ 자르기 적용</button>
       </div>
     </div>
   </div>
@@ -913,6 +1037,16 @@
         renderPreview();
       };
 
+      var btnCrop = document.createElement('button');
+      btnCrop.type = 'button';
+      btnCrop.textContent = '✂️ 자르기';
+      btnCrop.style.background = '#e0f2fe';
+      btnCrop.style.color = '#0369a1';
+      btnCrop.style.borderColor = '#bae6fd';
+      btnCrop.onclick = function() {
+        openCropModal(idx);
+      };
+
       var btnDel = document.createElement('button');
       btnDel.type = 'button';
       btnDel.className = 'del';
@@ -925,6 +1059,7 @@
 
       actions.appendChild(btnUp);
       actions.appendChild(btnDown);
+      actions.appendChild(btnCrop);
       actions.appendChild(btnDel);
       body.appendChild(actions);
       item.appendChild(body);
@@ -1397,7 +1532,7 @@
     })).then(function(loaded) {
       loaded.forEach(function(p) { if (p) photos.push(p); });
       if (photos.length > 0) {
-        renderPhotoThumbs();
+        renderPhotoList();
         renderPreview();
       }
     });
@@ -1425,6 +1560,154 @@
       };
     }
   } catch (e) {}
+
+  // 사진 자르기(크롭) 모달 로직
+  var cropState = { idx: -1, x: 0, y: 0, w: 100, h: 100, imgW: 0, imgH: 0, mode: '', startX: 0, startY: 0, orig: null };
+
+  function updateCropBoxDom() {
+    var box = $('cropBox');
+    box.style.left = cropState.x + 'px';
+    box.style.top = cropState.y + 'px';
+    box.style.width = cropState.w + 'px';
+    box.style.height = cropState.h + 'px';
+  }
+
+  window.resetCropBox = function() {
+    var img = $('cropImg');
+    var w = img.clientWidth;
+    var h = img.clientHeight;
+    cropState.imgW = w;
+    cropState.imgH = h;
+    cropState.x = 0;
+    cropState.y = 0;
+    cropState.w = w;
+    cropState.h = h;
+    updateCropBoxDom();
+  };
+
+  window.openCropModal = function(idx) {
+    if (!photos[idx]) return;
+    cropState.idx = idx;
+    var modal = $('cropModal');
+    var img = $('cropImg');
+    modal.classList.add('open');
+    img.onload = function() {
+      var w = img.clientWidth;
+      var h = img.clientHeight;
+      cropState.imgW = w;
+      cropState.imgH = h;
+      var padX = Math.round(w * 0.08);
+      var padY = Math.round(h * 0.08);
+      cropState.x = padX;
+      cropState.y = padY;
+      cropState.w = Math.max(40, w - padX * 2);
+      cropState.h = Math.max(40, h - padY * 2);
+      updateCropBoxDom();
+    };
+    img.src = photos[idx].dataUrl;
+  };
+
+  window.closeCropModal = function() {
+    $('cropModal').classList.remove('open');
+    cropState.idx = -1;
+    cropState.mode = '';
+  };
+
+  window.applyCrop = function() {
+    var idx = cropState.idx;
+    var p = photos[idx];
+    var img = $('cropImg');
+    if (!p || !cropState.imgW || !cropState.imgH) return closeCropModal();
+
+    var scaleX = img.naturalWidth / cropState.imgW;
+    var scaleY = img.naturalHeight / cropState.imgH;
+    var sx = Math.max(0, Math.round(cropState.x * scaleX));
+    var sy = Math.max(0, Math.round(cropState.y * scaleY));
+    var sw = Math.max(20, Math.min(img.naturalWidth - sx, Math.round(cropState.w * scaleX)));
+    var sh = Math.max(20, Math.min(img.naturalHeight - sy, Math.round(cropState.h * scaleY)));
+
+    var cv = document.createElement('canvas');
+    cv.width = sw;
+    cv.height = sh;
+    var ctx = cv.getContext('2d');
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+
+    p.dataUrl = cv.toDataURL('image/jpeg', 0.92);
+    p.w = sw;
+    p.h = sh;
+
+    closeCropModal();
+    renderPhotoList();
+    renderPreview();
+  };
+
+  (function bindCropEvents() {
+    var stage = $('cropStage');
+    var box = $('cropBox');
+
+    stage.addEventListener('pointerdown', function(e) {
+      var handle = e.target.closest ? e.target.closest('.crop-handle') : null;
+      if (handle) {
+        cropState.mode = handle.getAttribute('data-dir');
+      } else if (e.target === box) {
+        cropState.mode = 'move';
+      } else {
+        return;
+      }
+      e.preventDefault();
+      if (e.target.setPointerCapture) {
+        try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      cropState.startX = e.clientX;
+      cropState.startY = e.clientY;
+      cropState.orig = { x: cropState.x, y: cropState.y, w: cropState.w, h: cropState.h };
+    });
+
+    window.addEventListener('pointermove', function(e) {
+      if (!cropState.mode || !cropState.orig) return;
+      var dx = e.clientX - cropState.startX;
+      var dy = e.clientY - cropState.startY;
+      var o = cropState.orig;
+      var maxW = cropState.imgW;
+      var maxH = cropState.imgH;
+      var minSize = 36;
+
+      if (cropState.mode === 'move') {
+        cropState.x = Math.max(0, Math.min(maxW - o.w, o.x + dx));
+        cropState.y = Math.max(0, Math.min(maxH - o.h, o.y + dy));
+      } else {
+        var nx = o.x, ny = o.y, nw = o.w, nh = o.h;
+        if (cropState.mode.indexOf('e') !== -1) {
+          nw = Math.max(minSize, Math.min(maxW - o.x, o.w + dx));
+        }
+        if (cropState.mode.indexOf('s') !== -1) {
+          nh = Math.max(minSize, Math.min(maxH - o.y, o.h + dy));
+        }
+        if (cropState.mode.indexOf('w') !== -1) {
+          var maxDx = o.w - minSize;
+          var clampedDx = Math.max(-o.x, Math.min(maxDx, dx));
+          nx = o.x + clampedDx;
+          nw = o.w - clampedDx;
+        }
+        if (cropState.mode.indexOf('n') !== -1) {
+          var maxDy = o.h - minSize;
+          var clampedDy = Math.max(-o.y, Math.min(maxDy, dy));
+          ny = o.y + clampedDy;
+          nh = o.h - clampedDy;
+        }
+        cropState.x = nx;
+        cropState.y = ny;
+        cropState.w = nw;
+        cropState.h = nh;
+      }
+      updateCropBoxDom();
+    });
+
+    window.addEventListener('pointerup', function() {
+      cropState.mode = '';
+      cropState.orig = null;
+    });
+  })();
 
   renderPreview();
 })();
