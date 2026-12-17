@@ -870,10 +870,9 @@ body {
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
       <div style="font-size:14px; font-weight:800; color:#0f172a;">
         🕒 최근 견적 내역 <span id="quoteHistCount" style="color:#2563eb;">(0)</span>
-        <span style="font-size:11px; font-weight:500; color:#64748b; margin-left:6px;">클릭하면 바로 불러옵니다 (최대 15건)</span>
+        <span style="font-size:11px; font-weight:500; color:#64748b; margin-left:6px;">입력할 때마다 자동 저장 · 클릭 시 바로 불러옴 (최대 15건)</span>
       </div>
       <div style="display:flex; gap:6px;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="saveQuoteHistory(true)">💾 현재 견적 저장</button>
         <button type="button" class="btn btn-secondary btn-sm" style="color:#dc2626;" onclick="clearQuoteHistory()">🗑️ 목록 비우기</button>
       </div>
     </div>
@@ -2266,9 +2265,11 @@ function showToast(msg) {
   setTimeout(() => { t.style.display = "none"; }, 2500);
 }
 
-/* ===== 최근 견적 내역 (최소 10개 · 최대 15건) + 목록 비우기 ===== */
+/* ===== 최근 견적 내역 (자동 저장 · 새로 열면 초기화 · 최대 15건) + 목록 비우기 ===== */
 const QUOTE_HIST_KEY = 'onestep_quote_history_v1';
 const QUOTE_HIST_MAX = 15;
+let currentWorkingHistId = 'qh-' + Date.now();
+let quoteAutoSaveTimer = null;
 
 function loadQuoteHistory() {
   try {
@@ -2299,7 +2300,7 @@ function collectCurrentQuoteState() {
 
 function saveQuoteHistory(showMsg) {
   const st = collectCurrentQuoteState();
-  const hasContent = (st.items && st.items.length > 0) || (st.custCompany || '').trim() || (st.custName || '').trim();
+  const hasContent = (st.items && st.items.length > 0) || (st.custCompany || '').trim() || (st.custName || '').trim() || (st.custPhone || '').trim() || (st.custAddress || '').trim();
   if (!hasContent) {
     if (showMsg) showToast('저장할 견적 품목이나 고객명이 없습니다.');
     return;
@@ -2309,20 +2310,26 @@ function saveQuoteHistory(showMsg) {
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');
   const ts = pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-  const label = (st.custCompany || st.custName || '무제 견적').trim();
+  const label = (st.custCompany || st.custName || '작성중 견적').trim();
   const sig = JSON.stringify({ c: st.custCompany, n: st.custName, p: st.custPhone, i: st.items, r: st.profitRate, v: st.vatType });
 
-  let arr = loadQuoteHistory().filter(h => h.sig !== sig);
-  arr.unshift({ id: 'qh-' + Date.now(), ts, label, totalText, sig, state: st });
+  let arr = loadQuoteHistory().filter(h => h.id !== currentWorkingHistId && h.sig !== sig);
+  arr.unshift({ id: currentWorkingHistId, ts, label, totalText, sig, state: st });
   saveQuoteHistoryList(arr);
   renderQuoteHistory();
   if (showMsg) showToast('최근 견적 내역에 저장했습니다.');
+}
+
+function scheduleAutoSaveQuote() {
+  clearTimeout(quoteAutoSaveTimer);
+  quoteAutoSaveTimer = setTimeout(function() { saveQuoteHistory(false); }, 500);
 }
 
 function restoreQuoteHistory(id) {
   const arr = loadQuoteHistory();
   const found = arr.find(h => h.id === id);
   if (!found || !found.state) return;
+  currentWorkingHistId = found.id;
   const st = found.state;
   document.getElementById("custCompany").value = st.custCompany || '';
   document.getElementById("custName").value = st.custName || '';
@@ -2336,7 +2343,7 @@ function restoreQuoteHistory(id) {
   if (vr) vr.checked = true;
   items = JSON.parse(JSON.stringify(st.items || []));
   syncProfitButtonsUI(profitRate);
-  renderItems();
+  if (typeof renderItemsTable === 'function') renderItemsTable();
   updateAll();
   showToast("'" + found.label + "' 견적을 불러왔습니다.");
 }
@@ -2364,7 +2371,7 @@ function renderQuoteHistory() {
   if (cntEl) cntEl.textContent = '(' + arr.length + ')';
   if (!listEl) return;
   if (!arr.length) {
-    listEl.innerHTML = '<div style="font-size:12px; color:#94a3b8;">아직 저장된 최근 견적이 없습니다. 견적 작성 후 카톡 복사 · 인쇄 · 저장을 누르면 자동으로 쌓입니다.</div>';
+    listEl.innerHTML = '<div style="font-size:12px; color:#94a3b8;">아직 저장된 최근 견적이 없습니다. 고객 정보나 품목을 입력하면 자동으로 저장됩니다.</div>';
     return;
   }
   listEl.innerHTML = arr.map(h => `
@@ -2378,6 +2385,14 @@ function renderQuoteHistory() {
 }
 
 (function hookQuoteHistoryActions() {
+  if (typeof updateAll === 'function') {
+    const origUpdateAll = updateAll;
+    updateAll = function() {
+      const res = origUpdateAll.apply(this, arguments);
+      scheduleAutoSaveQuote();
+      return res;
+    };
+  }
   if (typeof copyKakaoSummary === 'function') {
     const origCopy = copyKakaoSummary;
     copyKakaoSummary = function() {
@@ -2389,7 +2404,9 @@ function renderQuoteHistory() {
     const origReset = resetQuote;
     resetQuote = function() {
       saveQuoteHistory(false);
-      return origReset.apply(this, arguments);
+      const res = origReset.apply(this, arguments);
+      currentWorkingHistId = 'qh-' + Date.now();
+      return res;
     };
   }
   renderQuoteHistory();
