@@ -2284,23 +2284,24 @@ function saveQuoteHistoryList(arr) {
 
 function collectCurrentQuoteState() {
   const vatRadio = document.querySelector('input[name="vatType"]:checked');
+  const elVal = function(id) { const el = document.getElementById(id); return el ? el.value : ''; };
   return {
-    custCompany: document.getElementById("custCompany").value,
-    custName: document.getElementById("custName").value,
-    custPhone: document.getElementById("custPhone").value,
-    quoteDate: document.getElementById("quoteDate").value,
-    custAddress: document.getElementById("custAddress").value,
+    clientName: elVal("clientName"),
+    clientContactPerson: elVal("clientContactPerson"),
+    clientPhone: elVal("clientPhone"),
+    quoteDate: elVal("quoteDate"),
+    clientAddress: elVal("clientAddress"),
     profitRate: profitRate,
     discountApplied: discountApplied,
     customDiscount: customDiscount,
     vatType: vatRadio ? vatRadio.value : 'separate',
-    items: JSON.parse(JSON.stringify(items || []))
+    quoteItems: JSON.parse(JSON.stringify(quoteItems || []))
   };
 }
 
 function saveQuoteHistory(showMsg) {
   const st = collectCurrentQuoteState();
-  const hasContent = (st.items && st.items.length > 0) || (st.custCompany || '').trim() || (st.custName || '').trim() || (st.custPhone || '').trim() || (st.custAddress || '').trim();
+  const hasContent = (st.quoteItems && st.quoteItems.length > 0) || (st.clientName || '').trim() || (st.clientContactPerson || '').trim() || (st.clientPhone || '').trim() || (st.clientAddress || '').trim();
   if (!hasContent) {
     if (showMsg) showToast('저장할 견적 품목이나 고객명이 없습니다.');
     return;
@@ -2310,8 +2311,8 @@ function saveQuoteHistory(showMsg) {
   const now = new Date();
   const pad = n => String(n).padStart(2, '0');
   const ts = pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-  const label = (st.custCompany || st.custName || '작성중 견적').trim();
-  const sig = JSON.stringify({ c: st.custCompany, n: st.custName, p: st.custPhone, i: st.items, r: st.profitRate, v: st.vatType });
+  const label = (st.clientName || st.clientContactPerson || '작성중 견적').trim();
+  const sig = JSON.stringify({ c: st.clientName, n: st.clientContactPerson, p: st.clientPhone, i: st.quoteItems, r: st.profitRate, v: st.vatType });
 
   let arr = loadQuoteHistory().filter(h => h.id !== currentWorkingHistId && h.sig !== sig);
   arr.unshift({ id: currentWorkingHistId, ts, label, totalText, sig, state: st });
@@ -2331,18 +2332,21 @@ function restoreQuoteHistory(id) {
   if (!found || !found.state) return;
   currentWorkingHistId = found.id;
   const st = found.state;
-  document.getElementById("custCompany").value = st.custCompany || '';
-  document.getElementById("custName").value = st.custName || '';
-  document.getElementById("custPhone").value = st.custPhone || '';
+  // PC 저장분(clientName 등)과 모바일 m.html 저장분(custCompany 등) 모두 읽는다.
+  document.getElementById("clientName").value = st.clientName ?? st.custCompany ?? '';
+  document.getElementById("clientContactPerson").value = st.clientContactPerson ?? st.custName ?? '';
+  document.getElementById("clientPhone").value = st.clientPhone ?? st.custPhone ?? '';
   document.getElementById("quoteDate").value = st.quoteDate || '';
-  document.getElementById("custAddress").value = st.custAddress || '';
+  document.getElementById("clientAddress").value = st.clientAddress ?? st.custAddress ?? '';
   profitRate = typeof st.profitRate === 'number' ? st.profitRate : 0.20;
   discountApplied = !!st.discountApplied;
   customDiscount = st.customDiscount || 0;
-  const vr = document.querySelector('input[name="vatType"][value="' + (st.vatType || 'separate') + '"]');
+  const vr = document.querySelector('input[name="vatType"][value="' + (st.vatType || st.vatMode || 'separate') + '"]');
   if (vr) vr.checked = true;
-  items = JSON.parse(JSON.stringify(st.items || []));
-  syncProfitButtonsUI(profitRate);
+  const histItems = st.quoteItems ?? st.items ?? [];
+  quoteItems = JSON.parse(JSON.stringify(histItems));
+  if (typeof reindexRows === 'function') reindexRows();
+  syncProfitButtonsUI();
   if (typeof renderItemsTable === 'function') renderItemsTable();
   updateAll();
   showToast("'" + found.label + "' 견적을 불러왔습니다.");
