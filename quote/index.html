@@ -361,6 +361,12 @@ body {
   border-color: var(--accent);
 }
 
+.cut-btn.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
 .korean-won-text {
   font-size: 12px;
   font-weight: 600;
@@ -548,7 +554,17 @@ body {
 .doc-items-table td.text-center { text-align: center; }
 .doc-items-table td.text-right { text-align: right; }
 
+/* 인쇄/PDF 페이지 경계 처리: 머리글은 페이지마다 반복, 행(품목·합계)은 페이지 중간에 잘리지 않음 */
+.doc-items-table thead { display: table-header-group; }
+.doc-items-table tr { break-inside: avoid; page-break-inside: avoid; }
+.doc-items-table tr.sum-row.sum-row + tr.sum-row { break-before: avoid; page-break-before: avoid; }
+.doc-items-table tr.sum-row td { background: #f8fafc; font-weight: 700; }
+.doc-items-table tr.sum-row.cut-row td { color: #dc2626; }
+.doc-items-table tr.sum-row.grand-row td { background: #eff6ff; font-weight: 800; font-size: 10.5pt; color: #1e3a8a; }
+
 .doc-footer-policy {
+  break-inside: avoid;
+  page-break-inside: avoid;
   border: 1px solid #cbd5e1;
   background: #f8fafc;
   padding: 10px 14px;
@@ -839,6 +855,11 @@ body {
     width: 100%;
     min-height: auto;
   }
+  .doc-items-table thead { display: table-header-group; }
+  .doc-items-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .doc-items-table tr.sum-row { break-inside: avoid; page-break-inside: avoid; }
+  .doc-items-table tr.sum-row + tr.sum-row { break-before: avoid; page-break-before: avoid; }
+  .total-banner-box, .doc-footer-policy { break-inside: avoid; page-break-inside: avoid; }
 }
 </style>
 </head>
@@ -856,6 +877,7 @@ body {
   <div class="header-actions">
     <button class="btn btn-secondary" onclick="resetQuote()">📄 초기화</button>
     <button class="btn btn-outline" onclick="copyKakaoSummary()">📋 카톡 견적 복사</button>
+    <button class="btn btn-outline" onclick="copyKakaoSimpleSummary()">📋 카톡 간이 견적</button>
     <button class="btn btn-success" onclick="exportJSON()">📥 백업 저장</button>
     <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📂 불러오기</button>
     <input type="file" id="importFile" style="display:none" onchange="importJSON(event)">
@@ -1070,6 +1092,22 @@ body {
             </div>
           </div>
 
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">잔액 절사 할인 (총 합계 끝자리 정리)</label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm cut-btn active" data-unit="0" onclick="setCutUnit(0, this)">절사 안 함</button>
+              <button type="button" class="btn btn-outline btn-sm cut-btn" data-unit="100" onclick="setCutUnit(100, this)">100원 절사</button>
+              <button type="button" class="btn btn-outline btn-sm cut-btn" data-unit="1000" onclick="setCutUnit(1000, this)">1,000원 절사</button>
+              <button type="button" class="btn btn-outline btn-sm cut-btn" data-unit="10000" onclick="setCutUnit(10000, this)">10,000원 절사</button>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
+              <span style="font-size:12px; color:var(--text-secondary);">직접 입력:</span>
+              <input type="number" id="cutManualInput" class="form-input" min="0" step="10" placeholder="절사·할인 금액" style="width:150px;" onchange="setCutManual(this.value)">
+              <span style="font-size:12px; color:var(--text-secondary);">원 할인</span>
+            </div>
+            <div style="font-size:11px; color:var(--text-muted);">총 합계(부가세 후) 끝자리를 버립니다. 예: 5,905,680원 → 1,000원 절사 시 680원 할인 → 5,905,000원</div>
+          </div>
+
           <div class="form-group">
             <label class="form-label">부가세 (VAT) 처리 방식</label>
             <div style="display:flex; gap:14px; font-size:13px; align-items:center;">
@@ -1111,6 +1149,10 @@ body {
           <div class="calc-row">
             <span style="color:var(--text-secondary)">부가가치세 (VAT 10%)</span>
             <span id="displayVatAmount">0 원</span>
+          </div>
+          <div class="calc-row" id="cutRow" style="display:none; color:var(--danger)">
+            <span>잔액 절사 할인</span>
+            <span id="displayCutAmount">- 0 원</span>
           </div>
           <div class="calc-row total-row">
             <span>최종 견적 합계</span>
@@ -1252,25 +1294,8 @@ body {
         </tr>
       </thead>
       <tbody id="pDocItemsTbody">
-        <!-- Rendered by JS -->
+        <!-- 품목 행 + 합계 행을 JS가 모두 이 tbody 안에 렌더링 (tfoot 사용 금지: 인쇄 시 페이지마다 반복됨) -->
       </tbody>
-      <tfoot>
-        <tr style="background:#f8fafc; font-weight:700;">
-          <td colspan="6" class="text-center" style="padding:6px;">공 급 가 액</td>
-          <td class="text-right" id="pFootSupply" style="padding:6px;">0</td>
-          <td></td>
-        </tr>
-        <tr style="background:#f8fafc; font-weight:700;">
-          <td colspan="6" class="text-center" style="padding:6px;">부 가 가 치 세 (VAT 10%)</td>
-          <td class="text-right" id="pFootVat" style="padding:6px;">0</td>
-          <td></td>
-        </tr>
-        <tr style="background:#eff6ff; font-weight:800; font-size:10.5pt; color:#1e3a8a;">
-          <td colspan="6" class="text-center" style="padding:8px;">총  합  계  금  액</td>
-          <td class="text-right" id="pFootTotal" style="padding:8px;">0</td>
-          <td class="text-center" style="font-size:8pt; color:#2563eb;" id="pFootVatLabel">VAT별도</td>
-        </tr>
-      </tfoot>
     </table>
 
     <!-- 결제 조건 및 하단 비고 -->
@@ -1409,6 +1434,8 @@ let quoteItems = [];
 let profitRate = loadSavedProfitRate();
 let discountApplied = false;
 let customDiscount = 0;
+let cutUnit = 0;    // 잔액 절사 단위 (0 = 사용 안 함, 100 / 1000 / 10000)
+let cutManual = 0;  // 직접 입력한 절사·할인 금액 (0보다 크면 단위 절사 대신 이 금액 사용)
 
 const ACC_KEY = 'onestep_quote_account_v1';
 const ACC_DEFAULT = '하나은행 429-910017-89604 원스텝서울(주) (세금계산서) / 부산은행 1122300078709 여덕구 (미발행)';
@@ -1441,6 +1468,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 새로 열 때는 항상 빈 견적서로 시작 (이전 작성 내역 복원 안 함), 단 이윤율·단가·섹터순서·세트는 기억
   try { localStorage.removeItem("onestep_sign_quote_state"); } catch (e) {}
   syncProfitButtonsUI();
+  syncCutUI();
   renderBundleList();
   renderCatalogTabs();
   renderSectorOrderBar();
@@ -1999,39 +2027,84 @@ function resetDiscount() {
   updateAll();
 }
 
+// 잔액 절사 할인 (총 합계 끝자리 정리)
+function setCutUnit(unit, btn) {
+  cutUnit = (unit && unit > 0) ? unit : 0;
+  cutManual = 0;
+  syncCutUI();
+  updateAll();
+}
+
+function setCutManual(val) {
+  const n = parseInt(String(val || '').replace(/[^0-9]/g, ''), 10) || 0;
+  cutManual = n > 0 ? n : 0;
+  if (cutManual > 0) cutUnit = 0;
+  syncCutUI();
+  updateAll();
+}
+
+function syncCutUI() {
+  document.querySelectorAll('.cut-btn').forEach(b => {
+    const u = parseInt(b.getAttribute('data-unit'), 10) || 0;
+    b.classList.toggle('active', cutManual === 0 && cutUnit === u);
+  });
+  const inp = document.getElementById('cutManualInput');
+  if (inp) inp.value = cutManual > 0 ? cutManual : '';
+}
+
 // Master Calculations & Render
-function updateAll() {
+function calculateTotals() {
   let subtotal = 0;
-  quoteItems.forEach(it => subtotal += (it.qty || 0) * (it.price || 0));
+  quoteItems.forEach(it => subtotal += (Number(it.qty) || 0) * (Number(it.price) || 0));
 
-  let profit = Math.round(subtotal * profitRate);
-  let rawTotal = subtotal + profit;
+  const profit = Math.round(subtotal * profitRate);
+  const rawTotal = subtotal + profit;
+  const discountValue = discountApplied ? customDiscount : 0;
+  let supplyAmount = rawTotal - discountValue;
 
-  let supplyAmount = rawTotal;
+  const vatRadio = document.querySelector('input[name="vatType"]:checked');
+  const vatMode = vatRadio ? vatRadio.value : 'separate';
+
+  let vat = 0;
+  let preCutTotal = supplyAmount;
+
+  if (vatMode === 'separate') {
+    vat = Math.round(supplyAmount * 0.10);
+    preCutTotal = supplyAmount + vat;
+  } else if (vatMode === 'included') {
+    preCutTotal = supplyAmount;
+    supplyAmount = Math.round(preCutTotal / 1.1);
+    vat = preCutTotal - supplyAmount;
+  } else {
+    vat = 0;
+    preCutTotal = supplyAmount;
+  }
+
+  // 잔액 절사: 직접 입력 금액이 있으면 그 금액, 아니면 부가세 반영된 총 합계에서 단위별 내림 절사
+  let cutAmount = 0;
+  if (cutManual > 0) cutAmount = Math.min(cutManual, preCutTotal);
+  else if (cutUnit > 0) cutAmount = preCutTotal % cutUnit;
+  const grandTotal = preCutTotal - cutAmount;
+
+  return { subtotal, profit, rawTotal, discountValue, supplyAmount, vat, cutAmount, grandTotal, vatMode, preCutTotal };
+}
+
+function updateAll() {
+  const t = calculateTotals();
+  const { subtotal, profit, rawTotal, supplyAmount, vat, cutAmount, grandTotal, vatMode } = t;
+
   if (discountApplied) {
-    supplyAmount = rawTotal - customDiscount;
     document.getElementById("discountRow").style.display = "flex";
     document.getElementById("displayDiscountAmount").innerText = "- " + customDiscount.toLocaleString() + " 원";
   } else {
     document.getElementById("discountRow").style.display = "none";
   }
 
-  const vatRadio = document.querySelector('input[name="vatType"]:checked');
-  const vatMode = vatRadio ? vatRadio.value : 'separate';
-
-  let vat = 0;
-  let grandTotal = supplyAmount;
-
-  if (vatMode === 'separate') {
-    vat = Math.round(supplyAmount * 0.10);
-    grandTotal = supplyAmount + vat;
-  } else if (vatMode === 'included') {
-    grandTotal = supplyAmount;
-    supplyAmount = Math.round(grandTotal / 1.1);
-    vat = grandTotal - supplyAmount;
+  if (cutAmount > 0) {
+    document.getElementById("cutRow").style.display = "flex";
+    document.getElementById("displayCutAmount").innerText = "- " + cutAmount.toLocaleString() + " 원";
   } else {
-    vat = 0;
-    grandTotal = supplyAmount;
+    document.getElementById("cutRow").style.display = "none";
   }
 
   // Update Studio View
@@ -2053,13 +2126,13 @@ function updateAll() {
   document.getElementById("instLast10").innerText = Math.round(grandTotal * 0.10).toLocaleString() + " 원";
 
   // Update A4 Print Sheet
-  renderPrintSheet(supplyAmount, vat, grandTotal, vatMode);
+  renderPrintSheet(supplyAmount, vat, grandTotal, vatMode, cutAmount);
   const accText = getAccount();
   document.getElementById("payAccountText").innerText = accText;
   document.getElementById("docAccountText").innerText = accText;
 }
 
-function renderPrintSheet(supply, vat, total, vatMode) {
+function renderPrintSheet(supply, vat, total, vatMode, cutAmount) {
   const cName = document.getElementById("clientName").value || "고객";
   const cAddr = document.getElementById("clientAddress").value || "-";
   const cPhone = document.getElementById("clientPhone").value || "-";
@@ -2068,7 +2141,7 @@ function renderPrintSheet(supply, vat, total, vatMode) {
   document.getElementById("pClientName").innerText = cName;
   document.getElementById("pClientAddress").innerText = cAddr;
   document.getElementById("pClientPhone").innerText = cPhone;
-  
+
   if (qDate) {
     const dParts = qDate.split("-");
     document.getElementById("pDocDate").innerText = `${dParts[0]}년 ${parseInt(dParts[1])}월 ${parseInt(dParts[2])}일`;
@@ -2082,18 +2155,15 @@ function renderPrintSheet(supply, vat, total, vatMode) {
 
   const koreanStr = numberToKoreanWon(total);
   document.getElementById("pKoreanTotal").innerText = "일금 " + koreanStr + " 원정";
-  
+
   let vatLabelStr = "(VAT 별도)";
   if (vatMode === 'included') vatLabelStr = "(VAT 포함)";
   if (vatMode === 'zero') vatLabelStr = "(부가세 0원)";
-  
-  document.getElementById("pArabicTotal").innerText = `₩ ${total.toLocaleString()} ${vatLabelStr}`;
-  document.getElementById("pFootSupply").innerText = supply.toLocaleString();
-  document.getElementById("pFootVat").innerText = vat.toLocaleString();
-  document.getElementById("pFootTotal").innerText = total.toLocaleString();
-  document.getElementById("pFootVatLabel").innerText = vatLabelStr.replace(/[()]/g, '');
+  const vatBadge = vatLabelStr.replace(/[()]/g, '');
 
-  // Render Print Table Items
+  document.getElementById("pArabicTotal").innerText = `₩ ${total.toLocaleString()} ${vatLabelStr}`;
+
+  // Render Print Table Items + 합계 행 (tbody 끝에 1회만 — tfoot은 인쇄 시 페이지마다 반복됨)
   const pTbody = document.getElementById("pDocItemsTbody");
   pTbody.innerHTML = "";
 
@@ -2112,6 +2182,42 @@ function renderPrintSheet(supply, vat, total, vatMode) {
     `;
     pTbody.appendChild(tr);
   });
+
+  if (quoteItems.length === 0) {
+    const emptyTr = document.createElement("tr");
+    emptyTr.innerHTML = `<td colspan="8" class="text-center" style="padding:14px; color:#94a3b8;">등록된 품목이 없습니다.</td>`;
+    pTbody.appendChild(emptyTr);
+  }
+
+  let summaryHtml = `
+    <tr class="sum-row">
+      <td colspan="6" class="text-center" style="padding:6px;">공 급 가 액</td>
+      <td class="text-right" id="pFootSupply" style="padding:6px;">${supply.toLocaleString()}</td>
+      <td></td>
+    </tr>
+    <tr class="sum-row">
+      <td colspan="6" class="text-center" style="padding:6px;">부 가 가 치 세 (VAT 10%)</td>
+      <td class="text-right" id="pFootVat" style="padding:6px;">${vat.toLocaleString()}</td>
+      <td></td>
+    </tr>
+  `;
+  if (cutAmount > 0) {
+    summaryHtml += `
+    <tr class="sum-row cut-row">
+      <td colspan="6" class="text-center" style="padding:6px;">잔 액 절 사 할 인</td>
+      <td class="text-right" id="pFootCut" style="padding:6px;">- ${cutAmount.toLocaleString()}</td>
+      <td></td>
+    </tr>
+    `;
+  }
+  summaryHtml += `
+    <tr class="sum-row grand-row">
+      <td colspan="6" class="text-center" style="padding:8px;">총  합  계  금  액</td>
+      <td class="text-right" id="pFootTotal" style="padding:8px;">${total.toLocaleString()}</td>
+      <td class="text-center" style="font-size:8pt; color:#2563eb;" id="pFootVatLabel">${vatBadge}</td>
+    </tr>
+  `;
+  pTbody.insertAdjacentHTML('beforeend', summaryHtml);
 }
 
 // Korean Won Converter (e.g. 1490000 -> 일백사십구만)
@@ -2148,46 +2254,97 @@ function escapeHtml(str) {
   return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// Copy Kakao Summary
-function copyKakaoSummary() {
+// Copy Kakao Summary (상세 품목 나열)
+function buildKakaoSummary() {
   const cName = document.getElementById("clientName").value || "고객";
-  const total = document.getElementById("displayGrandTotal").innerText;
-  const supply = document.getElementById("displaySupplyAmount").innerText;
-  const vat = document.getElementById("displayVatAmount").innerText;
-  
-  let summary = `[원스텝서울(주) 간판 견적 안내]
+  const t = calculateTotals();
 
-`;
-  summary += `안녕하세요 ${cName}님, 요청해주신 간판 견적서 요약 안내드립니다.
+  let summary = `[원스텝서울(주) 간판 견적 안내]\n\n`;
+  summary += `안녕하세요 ${cName}님, 요청해주신 간판 견적서 요약 안내드립니다.\n\n`;
+  summary += `■ 견적 품목 내역\n`;
 
-`;
-  summary += `■ 견적 품목 내역
-`;
-  
   quoteItems.forEach((it, idx) => {
-    const amt = ((it.qty || 0) * (it.price || 0)).toLocaleString();
-    summary += `${idx + 1}. ${it.name} (${it.spec || it.unit}) : ${amt}원
-`;
+    const amt = ((Number(it.qty) || 0) * (Number(it.price) || 0)).toLocaleString();
+    summary += `${idx + 1}. ${it.name} (${it.spec || it.unit}) : ${amt}원\n`;
   });
-  
-  summary += `
-------------------------
-`;
-  summary += `공급가액: ${supply}
-`;
-  summary += `부가가치세: ${vat}
-`;
-  summary += `최종 견적합계: ${total}
 
-`;
+  summary += `\n------------------------\n`;
+  summary += `공급가액: ${t.supplyAmount.toLocaleString()} 원\n`;
+  summary += `부가가치세: ${t.vat.toLocaleString()} 원\n`;
+  if (t.cutAmount > 0) summary += `잔액 절사 할인: - ${t.cutAmount.toLocaleString()} 원\n`;
+  summary += `최종 견적합계: ${t.grandTotal.toLocaleString()} 원\n\n`;
   summary += `■ 결제 계좌\n${getAccount()}\n`;
-  summary += `(계약금 10% 입금 시 디자인 및 실측이 진행됩니다)
-
-`;
+  summary += `(계약금 10% 입금 시 디자인 및 실측이 진행됩니다)\n\n`;
   summary += `감사합니다. 원스텝서울 드림`;
 
+  return summary;
+}
+
+function copyKakaoSummary() {
+  const summary = buildKakaoSummary();
   navigator.clipboard.writeText(summary).then(() => {
     showToast("📋 카카오톡 전송용 견적 요약이 클립보드에 복사되었습니다!");
+  });
+}
+
+// 작업 성격 요약 (예: "채널 간판 디자인·제작·철거·시공 포함가")
+function buildSimpleWorkSummary() {
+  if (!quoteItems.length) return '';
+  const text = quoteItems.map(it => `${it.name || ''} ${it.spec || ''} ${it.note || ''}`).join(' ');
+
+  const signDefs = [
+    ['채널', '채널'], ['기성바', '채널'], ['타카채널', '채널'],
+    ['플렉스', '플렉스'], ['천갈이', '천갈이'], ['실사', '실사'],
+    ['어닝', '어닝'], ['스카시', '스카시'], ['포맥스', '스카시'],
+    ['포인트', '포인트'], ['아크릴', '아크릴'], ['금속', '금속'],
+    ['오사이', '오사이'], ['현수막', '현수막'], ['돌출', '돌출']
+  ];
+  const signs = [];
+  signDefs.forEach(([kw, label]) => {
+    if (text.indexOf(kw) !== -1 && signs.indexOf(label) === -1) signs.push(label);
+  });
+
+  const hasDesign = /디자인|도안|시안/.test(text);
+  const hasDemolish = /철거|폐기물/.test(text);
+  const hasInstall = /시공|스카이|특수차량|난이도|도장|전문시공인/.test(text);
+  const hasMaterial = /조명|LED|SMPS|타이머|투광기|형광등|원단|패트지|시트|부자재/.test(text);
+
+  const tasks = [];
+  if (hasDesign) tasks.push('디자인');
+  if (signs.length > 0 || (!hasDesign && !hasDemolish && !hasInstall && !hasMaterial)) tasks.push('제작');
+  if (hasDemolish) tasks.push('철거');
+  if (hasInstall) tasks.push('시공');
+  if (tasks.length === 0) tasks.push(hasMaterial ? '자재' : '제작');
+
+  const signLabel = signs.length > 0 ? `${signs.slice(0, 2).join('·')} 간판 ` : '';
+  return `${signLabel}${tasks.join('·')} 포함가`;
+}
+
+// Copy Kakao Simple Summary (간이 견적 — 품목 나열 없이 작업 성격 + 공급가액/부가세/총 합계만)
+function buildKakaoSimpleSummary() {
+  const cName = document.getElementById("clientName").value || "고객";
+  const t = calculateTotals();
+  const work = buildSimpleWorkSummary();
+  const vatLabel = t.vatMode === 'included' ? 'VAT 포함' : (t.vatMode === 'zero' ? '부가세 0원' : 'VAT 별도');
+
+  let summary = `[원스텝서울(주) 간판 견적 안내]\n\n`;
+  summary += `안녕하세요 ${cName}님, 요청해주신 간판 견적 간이 안내드립니다.\n\n`;
+  if (work) summary += `■ 포함 내역\n${work}\n\n`;
+  summary += `------------------------\n`;
+  summary += `공급가액: ${t.supplyAmount.toLocaleString()} 원\n`;
+  summary += `부가가치세: ${t.vat.toLocaleString()} 원\n`;
+  if (t.cutAmount > 0) summary += `잔액 절사 할인: - ${t.cutAmount.toLocaleString()} 원\n`;
+  summary += `총 합계 금액: ${t.grandTotal.toLocaleString()} 원 (${vatLabel})\n\n`;
+  summary += `■ 결제 계좌\n${getAccount()}\n\n`;
+  summary += `감사합니다. 원스텝서울 드림`;
+
+  return summary;
+}
+
+function copyKakaoSimpleSummary() {
+  const summary = buildKakaoSimpleSummary();
+  navigator.clipboard.writeText(summary).then(() => {
+    showToast("📋 카카오톡 전송용 간이 견적이 클립보드에 복사되었습니다!");
   });
 }
 
@@ -2200,6 +2357,9 @@ function resetQuote() {
   document.getElementById("clientAddress").value = "";
   discountApplied = false;
   customDiscount = 0;
+  cutUnit = 0;
+  cutManual = 0;
+  syncCutUI();
   renderItemsTable();
   updateAll();
   showToast("견적서가 새로 작성되었습니다.");
@@ -2217,6 +2377,8 @@ function exportJSON() {
     profitRate: profitRate,
     discountApplied: discountApplied,
     customDiscount: customDiscount,
+    cutUnit: cutUnit,
+    cutManual: cutManual,
     vatMode: document.querySelector('input[name="vatType"]:checked').value,
     items: quoteItems
   };
@@ -2246,8 +2408,12 @@ function importJSON(e) {
       if (typeof data.profitRate === "number") profitRate = data.profitRate;
       discountApplied = !!data.discountApplied;
       customDiscount = data.customDiscount || 0;
-      if (data.items) quoteItems = data.items;
-      
+      cutUnit = Number(data.cutUnit) || 0;
+      cutManual = Number(data.cutManual) || 0;
+      if (Array.isArray(data.items)) quoteItems = data.items;
+
+      syncProfitButtonsUI();
+      syncCutUI();
       renderItemsTable();
       updateAll();
       showToast("견적서 파일을 성공적으로 불러왔습니다.");
@@ -2294,6 +2460,8 @@ function collectCurrentQuoteState() {
     profitRate: profitRate,
     discountApplied: discountApplied,
     customDiscount: customDiscount,
+    cutUnit: cutUnit,
+    cutManual: cutManual,
     vatType: vatRadio ? vatRadio.value : 'separate',
     quoteItems: JSON.parse(JSON.stringify(quoteItems || []))
   };
@@ -2312,7 +2480,7 @@ function saveQuoteHistory(showMsg) {
   const pad = n => String(n).padStart(2, '0');
   const ts = pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
   const label = (st.clientName || st.clientContactPerson || '작성중 견적').trim();
-  const sig = JSON.stringify({ c: st.clientName, n: st.clientContactPerson, p: st.clientPhone, i: st.quoteItems, r: st.profitRate, v: st.vatType });
+  const sig = JSON.stringify({ c: st.clientName, n: st.clientContactPerson, p: st.clientPhone, i: st.quoteItems, r: st.profitRate, v: st.vatType, d: st.discountApplied, cd: st.customDiscount, u: st.cutUnit, m: st.cutManual });
 
   let arr = loadQuoteHistory().filter(h => h.id !== currentWorkingHistId && h.sig !== sig);
   arr.unshift({ id: currentWorkingHistId, ts, label, totalText, sig, state: st });
@@ -2341,12 +2509,15 @@ function restoreQuoteHistory(id) {
   profitRate = typeof st.profitRate === 'number' ? st.profitRate : 0.20;
   discountApplied = !!st.discountApplied;
   customDiscount = st.customDiscount || 0;
+  cutUnit = Number(st.cutUnit) || 0;
+  cutManual = Number(st.cutManual) || 0;
   const vr = document.querySelector('input[name="vatType"][value="' + (st.vatType || st.vatMode || 'separate') + '"]');
   if (vr) vr.checked = true;
   const histItems = st.quoteItems ?? st.items ?? [];
   quoteItems = JSON.parse(JSON.stringify(histItems));
   if (typeof reindexRows === 'function') reindexRows();
   syncProfitButtonsUI();
+  syncCutUI();
   if (typeof renderItemsTable === 'function') renderItemsTable();
   updateAll();
   showToast("'" + found.label + "' 견적을 불러왔습니다.");
@@ -2402,6 +2573,13 @@ function renderQuoteHistory() {
     copyKakaoSummary = function() {
       saveQuoteHistory(false);
       return origCopy.apply(this, arguments);
+    };
+  }
+  if (typeof copyKakaoSimpleSummary === 'function') {
+    const origCopySimple = copyKakaoSimpleSummary;
+    copyKakaoSimpleSummary = function() {
+      saveQuoteHistory(false);
+      return origCopySimple.apply(this, arguments);
     };
   }
   if (typeof resetQuote === 'function') {
