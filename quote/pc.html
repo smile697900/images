@@ -2290,7 +2290,9 @@ function copyKakaoSummary() {
 // 작업 성격 요약 (예: "채널 간판 디자인·제작·철거·시공 포함가")
 function buildSimpleWorkSummary() {
   if (!quoteItems.length) return '';
-  const text = quoteItems.map(it => `${it.name || ''} ${it.spec || ''} ${it.note || ''}`).join(' ');
+  // 간판 종류는 품명에서만 찾고(비고 문구의 '금속 1.5배' 같은 단가 메모 오인 방지), 작업 성격은 품명+규격에서 찾는다
+  const nameText = quoteItems.map(it => it.name || '').join(' ');
+  const text = quoteItems.map(it => `${it.name || ''} ${it.spec || ''}`).join(' ');
 
   const signDefs = [
     ['채널', '채널'], ['기성바', '채널'], ['타카채널', '채널'],
@@ -2301,7 +2303,7 @@ function buildSimpleWorkSummary() {
   ];
   const signs = [];
   signDefs.forEach(([kw, label]) => {
-    if (text.indexOf(kw) !== -1 && signs.indexOf(label) === -1) signs.push(label);
+    if (nameText.indexOf(kw) !== -1 && signs.indexOf(label) === -1) signs.push(label);
   });
 
   const hasDesign = /디자인|도안|시안/.test(text);
