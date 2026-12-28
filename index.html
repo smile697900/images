@@ -1965,6 +1965,55 @@
     }
     .btn-quote:hover { background: #0284c7; color: #fff; }
 
+    /* ------- 카드 상하 순서 이동 (⤒ 맨위 · ↑ · ↓ · ⤓ 맨아래) ------- */
+    .card-order-bar {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .card-order-label {
+      flex: 0 0 auto;
+      font-size: 0.64rem;
+      color: var(--text-muted);
+      margin-right: 1px;
+      white-space: nowrap;
+    }
+    .btn-order {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 22px;
+      padding: 0 2px;
+      border-radius: 4px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-order:hover:not(:disabled) {
+      background: #334155;
+      color: #fff;
+      border-color: #64748b;
+    }
+    .btn-order:active:not(:disabled) { transform: scale(0.94); }
+    .btn-order:disabled { opacity: 0.25; cursor: not-allowed; }
+    .card-order-pos {
+      flex: 0 0 auto;
+      min-width: 24px;
+      text-align: right;
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
     /* ------- 견적서 ------- */
     .quote-modal-wrap { width: min(780px, 96vw); }
     .quote-toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -2065,6 +2114,9 @@
       .card-title { font-size: 0.95rem; }
       .card-checkbox { width: 20px; height: 20px; }
       .btn-step, .btn-quote { height: 36px; font-size: 0.8rem; }
+      .btn-order { height: 30px; font-size: 0.92rem; }
+      .card-order-label { font-size: 0.72rem; }
+      .card-order-pos { font-size: 0.7rem; }
       .btn-urgent-toggle { padding: 4px 8px; font-size: 0.78rem; }
       .deposit-chk-label, .settle-chk-label { font-size: 0.8rem; padding: 7px 8px; }
       .btn-archive-card { padding: 9px 6px; font-size: 0.8rem; }
@@ -2232,6 +2284,10 @@
       .card-actions { gap: 6px; margin-top: 4px; padding-top: 8px; }
       .btn-step { height: 42px; font-size: 0.86rem; }
       .btn-quote { height: 42px; font-size: 0.84rem; padding: 0 12px; }
+      .card-order-bar { gap: 4px; margin-top: 2px; }
+      .btn-order { height: 34px; font-size: 1rem; }
+      .card-order-label { font-size: 0.74rem; }
+      .card-order-pos { font-size: 0.74rem; min-width: 30px; }
       .btn-archive-card { padding: 10px 6px; font-size: 0.84rem; }
       .btn-add-card { min-height: 46px; font-size: 0.9rem; margin-top: 8px; }
       .deposit-chk-label, .settle-chk-label { font-size: 0.82rem; padding: 8px; }
@@ -2316,7 +2372,7 @@
     }
 
     @media print {
-      header, #mobileStepTabs, .card-actions, .modal-toolbar { display: none !important; }
+      header, #mobileStepTabs, .card-actions, .card-order-bar, .modal-toolbar { display: none !important; }
       main .column { display: flex !important; }
     }
   </style>
@@ -2361,6 +2417,7 @@
       <button id="btnBackup" title="고객정보·견적·첨부사진까지 통째로 JSON 파일로 저장">📥 지금 백업</button>
       <button id="btnCloudSync" onclick="OnestepSyncUI.open()" title="PC·폰 자동 동기화 설정 (GitHub)" style="border-color:#38bdf8; color:#7dd3fc; font-weight:700;">☁️ 동기화</button>
       <button id="btnOpenReset" class="btn-reset-tool" title="저장용량 비우기 및 데이터 초기화">🧹 정리/초기화</button>
+      <button id="btnSortByDate" title="모든 섹션의 카드를 작업·접수 일자 최신순으로 정렬합니다">📅 날짜순 정렬</button>
       <div class="thumb-size-toggle" title="카드 썸네일 크기 조절">
         <span style="font-size:0.72rem; color:#94a3b8; margin-right:2px; font-weight:600;">사진:</span>
         <button class="btn-thumb-opt" data-size="large" onclick="setThumbSize('large')">크게</button>
@@ -5969,6 +6026,13 @@
       const container = document.getElementById('boardContainer');
       const addColumnWrap = document.getElementById('addColumnWrap');
 
+      // 순서 버튼·체크 등으로 다시 그릴 때 각 섹션 목록의 스크롤 위치를 유지하기 위해 먼저 기억해 둔다
+      const prevScroll = {};
+      container.querySelectorAll('.column').forEach(function(col) {
+        const list = col.querySelector('.card-list');
+        if (list) prevScroll[col.dataset.colId] = list.scrollTop;
+      });
+
       const cols = container.querySelectorAll('.column');
       cols.forEach(function(col) { col.remove(); });
 
@@ -6003,6 +6067,7 @@
             '<span class="column-count">' + cardsInCol.length + '</span>' +
           '</div>' +
           '<div class="column-actions">' +
+            '<button class="col-icon-btn btn-col-sort" title="이 섹션을 작업·접수 일자 최신순으로 정렬">📅</button>' +
             '<button class="col-icon-btn btn-col-copy" title="이 섹션 복사">📋</button>' +
             '<button class="col-icon-btn btn-col-del" title="이 섹션 삭제">✕</button>' +
           '</div>';
@@ -6037,6 +6102,11 @@
             saveData();
             renderBoard(document.getElementById('searchInput').value);
           }
+        });
+
+        headerEl.querySelector('.btn-col-sort').addEventListener('click', function(e) {
+          e.stopPropagation();
+          sortOneColumnByDate(column.id);
         });
 
         headerEl.querySelector('.btn-col-copy').addEventListener('click', function(e) {
@@ -6095,6 +6165,14 @@
       updateArchiveBadge();
       renderMobileTabs();
       applyMobileColumnView();
+      // 스크롤 위치 복원 (모바일에서 숨김→보임 처리 뒤에 해야 scrollTop이 적용된다)
+      container.querySelectorAll('.column').forEach(function(col) {
+        const savedTop = prevScroll[col.dataset.colId];
+        if (savedTop) {
+          const list = col.querySelector('.card-list');
+          if (list) list.scrollTop = savedTop;
+        }
+      });
       autoFollowSearch(searchTerm);
     }
 
@@ -6234,6 +6312,24 @@
           '</div>';
       }
 
+      // 5-1. 카드 상하 순서 이동 — 같은 섹션 안에서만 (⤒ 맨위 · ↑ · ↓ · ⤓ 맨아래)
+      const colCardsAll = boardData.cards.filter(function(c) { return c.columnId === column.id; });
+      let myPosInCol = -1;
+      for (let cpi = 0; cpi < colCardsAll.length; cpi++) {
+        if (colCardsAll[cpi].id === card.id) { myPosInCol = cpi; break; }
+      }
+      const isFirstPos = myPosInCol <= 0;
+      const isLastPos = myPosInCol < 0 || myPosInCol >= colCardsAll.length - 1;
+      const orderBarHtml = 
+        '<div class="card-order-bar" role="group" aria-label="카드 순서 이동">' +
+          '<span class="card-order-label">순서</span>' +
+          '<button type="button" class="btn-order" data-move="top" ' + (isFirstPos ? 'disabled ' : '') + 'title="이 섹션 맨 위로" aria-label="맨 위로 이동">⤒</button>' +
+          '<button type="button" class="btn-order" data-move="up" ' + (isFirstPos ? 'disabled ' : '') + 'title="위로 한 칸" aria-label="위로 한 칸 이동">↑</button>' +
+          '<button type="button" class="btn-order" data-move="down" ' + (isLastPos ? 'disabled ' : '') + 'title="아래로 한 칸" aria-label="아래로 한 칸 이동">↓</button>' +
+          '<button type="button" class="btn-order" data-move="bottom" ' + (isLastPos ? 'disabled ' : '') + 'title="이 섹션 맨 아래로" aria-label="맨 아래로 이동">⤓</button>' +
+          (myPosInCol >= 0 ? '<span class="card-order-pos" title="이 섹션에서 현재 순서">' + (myPosInCol + 1) + '/' + colCardsAll.length + '</span>' : '') +
+        '</div>';
+
       // 6. Card Actions Bar
       const actionsHtml = 
         '<div class="card-actions">' +
@@ -6242,7 +6338,7 @@
           '<button class="btn-quote" title="이 건 견적서 만들기 · 카톡으로 보내기">🧾 견적서</button>' +
         '</div>';
 
-      cardEl.innerHTML = asHtml + statusHtml + topBarHtml + installDateHtml + titleHtml + badgesHtml + imageThumbHtml + settlementHtml + actionsHtml;
+      cardEl.innerHTML = asHtml + statusHtml + topBarHtml + installDateHtml + titleHtml + badgesHtml + imageThumbHtml + settlementHtml + orderBarHtml + actionsHtml;
 
       // Event Listeners on Card
       const chk = cardEl.querySelector('.card-checkbox');
@@ -6347,6 +6443,14 @@
         });
       }
 
+      // 상하 순서 이동 버튼 (⤒ / ↑ / ↓ / ⤓)
+      cardEl.querySelectorAll('.btn-order').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          moveCardOrder(card.id, btn.getAttribute('data-move'));
+        });
+      });
+
       // Drag & Drop for Cards (Vertical Reordering + Cross Column)
       cardEl.addEventListener('dragstart', function(e) {
         e.stopPropagation();
@@ -6419,15 +6523,30 @@
       showToast("'" + card.title + "' 위치가 이동되었습니다.");
     }
 
+    // 전체 배열에서 카드를 빼서 대상 섹션의 맨 앞(첫 번째 카드 자리)에 끼워 넣는다.
+    // (렌더는 boardData.cards 배열 순서대로 섹션별로 걸러 그리므로, 앞에 넣으면 그 섹션 맨 위에 뜬다)
+    function placeCardAtColumnTop(card) {
+      const from = boardData.cards.indexOf(card);
+      if (from !== -1) boardData.cards.splice(from, 1);
+      let firstIdx = -1;
+      for (let i = 0; i < boardData.cards.length; i++) {
+        if (boardData.cards[i].columnId === card.columnId) { firstIdx = i; break; }
+      }
+      if (firstIdx === -1) boardData.cards.push(card);
+      else boardData.cards.splice(firstIdx, 0, card);
+    }
+
+    // 다음/이전 단계 이동: 대상 섹션의 중간에 끼지 않고 무조건 맨 위로
     function moveCardToColumn(cardId, newColId) {
       const card = boardData.cards.find(function(c) { return c.id === cardId; });
       if (card) {
         card.columnId = newColId;
         card.updatedAt = getNowString();
+        placeCardAtColumnTop(card);
         saveData();
         renderBoard(document.getElementById('searchInput').value);
         if (isMobileView()) setMobileColumn(newColId, true);   // 폰: 옮겨간 단계를 바로 보여줍니다
-        showToast("'" + card.title + "' → " + columnTitleById(newColId) + " 단계로 옮겼습니다.");
+        showToast("'" + card.title + "' → " + columnTitleById(newColId) + " 맨 위로 옮겼습니다.");
       }
     }
 
@@ -6447,6 +6566,113 @@
       renderBoard(document.getElementById('searchInput').value);
       if (isMobileView()) setMobileColumn(targetColId, true);
       showToast("'" + card.title + "' → " + columnTitleById(targetColId) + " 단계로 옮겼습니다.");
+    }
+
+    /* ---------------- 카드 순서: 상하 이동 · 날짜순 정렬 ---------------- */
+    // 카드의 '작업/접수 일자'(date, YYYY-MM-DD) → 비교용 숫자. 없으면 0(맨 아래로).
+    function cardDateKey(card) {
+      if (!card) return 0;
+      const digits = String(card.date || '').replace(/[^0-9]/g, '');
+      return digits.length >= 8 ? (parseInt(digits.slice(0, 8), 10) || 0) : 0;
+    }
+
+    // 같은 섹션 안에서만 한 칸/맨 위/맨 아래로 이동한다.
+    // 전체 배열에서 이 섹션 카드들이 차지한 자리(인덱스)끼리만 순서를 바꿔, 다른 섹션 카드 순서는 그대로 둔다.
+    function moveCardOrder(cardId, mode) {
+      const cardIndex = boardData.cards.findIndex(function(c) { return c.id === cardId; });
+      if (cardIndex === -1) return false;
+      const card = boardData.cards[cardIndex];
+      const colId = card.columnId;
+      const colIdxs = [];
+      boardData.cards.forEach(function(c, i) { if (c.columnId === colId) colIdxs.push(i); });
+      const pos = colIdxs.indexOf(cardIndex);
+      if (pos === -1 || colIdxs.length < 2) return false;
+
+      let newPos = pos;
+      if (mode === 'top') newPos = 0;
+      else if (mode === 'bottom') newPos = colIdxs.length - 1;
+      else if (mode === 'up') newPos = pos - 1;
+      else if (mode === 'down') newPos = pos + 1;
+      if (newPos < 0 || newPos >= colIdxs.length || newPos === pos) return false;
+
+      boardData.cards.splice(cardIndex, 1);
+      const remainIdxs = [];
+      boardData.cards.forEach(function(c, i) { if (c.columnId === colId) remainIdxs.push(i); });
+      let insertAt;
+      if (newPos >= remainIdxs.length) {
+        insertAt = remainIdxs.length ? remainIdxs[remainIdxs.length - 1] + 1 : boardData.cards.length;
+      } else {
+        insertAt = remainIdxs[newPos];
+      }
+      boardData.cards.splice(insertAt, 0, card);
+
+      saveData();
+      renderBoard(document.getElementById('searchInput').value);
+      // 눈에 보이는 곳으로 옮겨진 카드를 바로 보여준다 (목록이 길어도 놓치지 않게)
+      const movedEl = document.querySelector('.card[data-card-id="' + cardId + '"]');
+      if (movedEl && movedEl.scrollIntoView) {
+        try { movedEl.scrollIntoView({ block: 'nearest' }); } catch (e) { movedEl.scrollIntoView(false); }
+      }
+      const MoveNames = { top: '맨 위로', up: '위로 한 칸', down: '아래로 한 칸', bottom: '맨 아래로' };
+      showToast("'" + card.title + "' " + (MoveNames[mode] || '이동') + " 옮겼습니다.");
+      return true;
+    }
+
+    // 한 섹션을 '작업/접수 일자' 최신순으로 정렬한다. 같은 날짜끼리는 지금 순서를 유지.
+    // 다른 섹션 카드가 섞인 전체 배열에서도 이 섹션 카드가 있던 자리들에만 다시 채워 넣는다.
+    function sortColumnByDate(colId) {
+      const idxs = [];
+      boardData.cards.forEach(function(c, i) { if (c.columnId === colId) idxs.push(i); });
+      if (idxs.length < 2) return false;
+      const before = idxs.map(function(i) { return boardData.cards[i].id; }).join('|');
+      const sorted = idxs
+        .map(function(i, order) { return { card: boardData.cards[i], order: order }; })
+        .sort(function(a, b) {
+          const diff = cardDateKey(b.card) - cardDateKey(a.card);
+          return diff !== 0 ? diff : a.order - b.order;
+        })
+        .map(function(x) { return x.card; });
+      idxs.forEach(function(idx, k) { boardData.cards[idx] = sorted[k]; });
+      return before !== sorted.map(function(c) { return c.id; }).join('|');
+    }
+
+    function sortAllColumnsByDate() {
+      let changed = false;
+      boardData.columns.forEach(function(col) {
+        if (sortColumnByDate(col.id)) changed = true;
+      });
+      if (changed) {
+        saveData();
+        renderBoard(document.getElementById('searchInput').value);
+        showToast('📅 모든 섹션을 작업·접수 일자 최신순으로 정렬했습니다.');
+      } else {
+        showToast('📅 이미 작업·접수 일자 최신순으로 정렬되어 있습니다.');
+      }
+    }
+
+    function sortOneColumnByDate(colId) {
+      const col = (boardData.columns || []).filter(function(c) { return c.id === colId; })[0];
+      const colName = col ? col.title : '섹션';
+      if (sortColumnByDate(colId)) {
+        saveData();
+        renderBoard(document.getElementById('searchInput').value);
+        showToast("📅 '" + colName + "' 작업·접수 일자 최신순으로 정렬했습니다.");
+      } else {
+        showToast("📅 '" + colName + "' 이미 날짜순으로 정렬되어 있습니다.");
+      }
+    }
+
+    // 새 카드를 해당 섹션의 날짜 순서 자리에 끼워 넣는다 (최신이 위, 같은 날짜면 기존 카드들 아래).
+    function insertCardByDate(newCard) {
+      const idxs = [];
+      boardData.cards.forEach(function(c, i) { if (c.columnId === newCard.columnId) idxs.push(i); });
+      if (!idxs.length) { boardData.cards.push(newCard); return; }
+      const key = cardDateKey(newCard);
+      let insertAt = idxs[idxs.length - 1] + 1;
+      for (let k = 0; k < idxs.length; k++) {
+        if (cardDateKey(boardData.cards[idxs[k]]) < key) { insertAt = idxs[k]; break; }
+      }
+      boardData.cards.splice(insertAt, 0, newCard);
     }
 
     // Column Management
@@ -6796,6 +7022,7 @@
       if (editId) {
         const card = boardData.cards.find(function(c) { return c.id === editId; });
         if (card) {
+          const prevColId = card.columnId;
           card.columnId = colId;
           card.date = dateVal;
           card.installDate = installDateVal;
@@ -6821,6 +7048,8 @@
           card.images = currentCardImages;
           card.files = currentCardFiles;
           card.updatedAt = getNowString();
+          // 모달에서 단계(섹션)를 바꿨으면 바뀐 섹션 맨 위로 올린다 (중간에 끼지 않게)
+          if (prevColId !== colId) placeCardAtColumnTop(card);
         }
       } else {
         const newCard = {
@@ -6852,7 +7081,7 @@
           files: currentCardFiles,
           updatedAt: getNowString()
         };
-        boardData.cards.push(newCard);
+        insertCardByDate(newCard);
       }
 
       saveData();
@@ -8111,6 +8340,7 @@ function openResetModal() {
       document.getElementById('btnOpenRevenue').addEventListener('click', openRevenueModal);
       document.getElementById('btnCloseRevenue').addEventListener('click', closeRevenueModal);
       document.getElementById('btnOpenReset').addEventListener('click', openResetModal);
+      document.getElementById('btnSortByDate').addEventListener('click', sortAllColumnsByDate);
       document.getElementById('btnCloseReset').addEventListener('click', closeResetModal);
       document.getElementById('btnCloseArchive').addEventListener('click', closeArchiveModal);
 
